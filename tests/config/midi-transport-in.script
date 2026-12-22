@@ -1,0 +1,11 @@
+# Config test: changes midi transport in through the UI (tests/config.sh).
+3000 tap button 11
+3400 tap button 31
+3800 tap button 31
+4200 tap button 32
+4600 tap button 31
+5000 tap button 31
+5400 tap button 7
+5800 encoder 1
+6200 tap button 7
+7200 quit

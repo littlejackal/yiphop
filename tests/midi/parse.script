@@ -1,0 +1,14 @@
+# MIDI in for the parser (tests/midi.sh); notes go to the open pattern.
+2000 midi 90 3c 64
+2100 midi 80 3c 00
+# running status: velocity 0, then another note
+2300 midi 90 3e 64
+2400 midi 3e 00
+2600 midi 40 64
+# a SysEx (skipped) ends running status; a clock byte inside a message
+2800 midi f0 7e 01 02 f7 40 00 90 43 f8 64
+2900 midi 43 00
+# song position (system common) also ends running status
+3000 midi f2 10 02 07 64
+3100 midi b1 07 64 c1 05
+3500 quit

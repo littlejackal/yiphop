@@ -1,0 +1,93 @@
+# Pattern screen, stopped: 40 steps down, 10 encoder turns, 40 steps up.
+8000 tap button 22
+8500 tap button 26
+8650 tap button 26
+8800 tap button 26
+8950 tap button 26
+9100 tap button 26
+9250 tap button 26
+9400 tap button 26
+9550 tap button 26
+9700 tap button 26
+9850 tap button 26
+10000 tap button 26
+10150 tap button 26
+10300 tap button 26
+10450 tap button 26
+10600 tap button 26
+10750 tap button 26
+10900 tap button 26
+11050 tap button 26
+11200 tap button 26
+11350 tap button 26
+11500 tap button 26
+11650 tap button 26
+11800 tap button 26
+11950 tap button 26
+12100 tap button 26
+12250 tap button 26
+12400 tap button 26
+12550 tap button 26
+12700 tap button 26
+12850 tap button 26
+13000 tap button 26
+13150 tap button 26
+13300 tap button 26
+13450 tap button 26
+13600 tap button 26
+13750 tap button 26
+13900 tap button 26
+14050 tap button 26
+14200 tap button 26
+14350 tap button 26
+14500 encoder 1
+14650 encoder 1
+14800 encoder 1
+14950 encoder 1
+15100 encoder 1
+15250 encoder 1
+15400 encoder 1
+15550 encoder 1
+15700 encoder 1
+15850 encoder 1
+16000 tap button 27
+16150 tap button 27
+16300 tap button 27
+16450 tap button 27
+16600 tap button 27
+16750 tap button 27
+16900 tap button 27
+17050 tap button 27
+17200 tap button 27
+17350 tap button 27
+17500 tap button 27
+17650 tap button 27
+17800 tap button 27
+17950 tap button 27
+18100 tap button 27
+18250 tap button 27
+18400 tap button 27
+18550 tap button 27
+18700 tap button 27
+18850 tap button 27
+19000 tap button 27
+19150 tap button 27
+19300 tap button 27
+19450 tap button 27
+19600 tap button 27
+19750 tap button 27
+19900 tap button 27
+20050 tap button 27
+20200 tap button 27
+20350 tap button 27
+20500 tap button 27
+20650 tap button 27
+20800 tap button 27
+20950 tap button 27
+21100 tap button 27
+21250 tap button 27
+21400 tap button 27
+21550 tap button 27
+21700 tap button 27
+21850 tap button 27
+23000 quit

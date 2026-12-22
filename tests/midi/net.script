@@ -1,0 +1,4 @@
+# yiphop A in the Network MIDI 2.0 case of tests/midi.sh: play and stop.
+3000 tap button 23
+4000 tap button 23
+5000 quit

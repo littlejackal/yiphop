@@ -1,0 +1,9 @@
+yiphop
+A music tracker for SGI IRIX, based on the
+Polyend Tracker Community Edition source.
+Free software under the MIT License
+(No Wholesale Commercial Clones; see LICENSE).
+
+yiphop is not made by or affiliated with Polyend.
+"Polyend" and "Polyend Tracker" are trademarks
+of Polyend Sp. z o.o.

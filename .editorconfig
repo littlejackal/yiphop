@@ -1,0 +1,19 @@
+# Editor settings for yiphop (https://editorconfig.org): what the code
+# already uses. Line endings are also enforced by .gitattributes.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# make needs tabs before recipe lines.
+[{GNUmakefile,Makefile,*.mk}]
+indent_style = tab
+
+# Markdown can end a line with two spaces on purpose.
+[*.md]
+trim_trailing_whitespace = false

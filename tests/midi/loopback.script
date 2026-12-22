@@ -1,0 +1,4 @@
+# Play and stop with the loopback MIDI backend (tests/midi.sh).
+2500 tap button 23
+3500 tap button 23
+4500 quit

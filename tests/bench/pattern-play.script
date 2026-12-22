@@ -1,0 +1,4 @@
+# Pattern screen, 20 s of playback: the grid scrolls every step.
+8000 tap button 22
+8500 tap button 23
+28500 quit

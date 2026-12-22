@@ -1,0 +1,8 @@
+# Text files are stored and checked out with LF line endings on every
+# platform; git decides what is text. Binary data stays as it is.
+* text=auto eol=lf
+
+*.png binary
+*.bmp binary
+*.wav binary
+*.zip binary

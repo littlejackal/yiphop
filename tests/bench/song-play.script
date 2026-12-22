@@ -1,0 +1,4 @@
+# Song screen, 20 s of playback: the progress line moves.
+8000 tap button 17
+8500 tap button 23
+28500 quit

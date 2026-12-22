@@ -1,0 +1,25 @@
+# Build outputs, and local working files (build/scratch: renders, scratch
+# data, probe output)
+/build/
+*.o
+*.d
+
+# Tracker projects used for testing; not part of the source
+/tests/projects/
+
+# Reference material kept locally that may not be published (SGI man pages
+# and headers, specifications, ...): see CLAUDE.md
+/docs/untracked/
+
+# Agent instructions for one maintainer's own machines (see AGENTS.md)
+/LOCAL-AGENTS.md
+
+# OS / editor files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
+
+# MIPSpro template notes, if any land outside build/
+ii_files/

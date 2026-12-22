@@ -1,0 +1,12 @@
+# Config test: changes metronome time signature through the UI (tests/config.sh).
+3000 tap button 11
+3400 tap button 31
+3800 tap button 31
+4200 tap button 31
+4600 tap button 32
+5000 tap button 31
+5400 tap button 31
+5800 tap button 7
+6200 encoder 1
+6600 tap button 7
+7600 quit

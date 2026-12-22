@@ -1,0 +1,6 @@
+# MIDI start and stop in, then the Play button twice (tests/midi.sh).
+2000 midi fa
+4000 midi fc
+4500 tap button 23
+5500 tap button 23
+6000 quit

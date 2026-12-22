@@ -1,0 +1,14 @@
+# Config test: changes metronome volume through the UI (tests/config.sh).
+3000 tap button 11
+3400 tap button 31
+3800 tap button 31
+4200 tap button 31
+4600 tap button 32
+5000 tap button 31
+5400 tap button 31
+5800 tap button 31
+6200 tap button 31
+6600 tap button 7
+7000 encoder 5
+7400 tap button 7
+8400 quit

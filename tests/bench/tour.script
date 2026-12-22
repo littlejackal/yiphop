@@ -1,0 +1,15 @@
+# Every mode screen, 1.5 s each, nothing playing.
+8000 tap button 22
+9500 tap button 17
+11000 tap button 8
+12500 tap button 19
+14000 tap button 9
+15500 tap button 10
+17000 tap button 11
+18500 tap button 12
+20000 tap button 13
+21500 tap button 14
+23000 tap button 15
+24500 tap button 16
+26000 tap button 22
+27500 quit

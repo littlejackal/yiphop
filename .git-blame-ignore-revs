@@ -1,0 +1,5 @@
+# Commits that git blame skips (git config blame.ignoreRevsFile .git-blame-ignore-revs;
+# GitHub reads this file by itself).
+
+# Convert all text files to LF
+0ca4108c64f1cf1c07a87445cb003e215244aa6d

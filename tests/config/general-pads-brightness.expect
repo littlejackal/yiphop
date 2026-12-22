@@ -1,0 +1,4 @@
+values.padsLightBack = 6
+values.padsLightFront = 20
+values.padsLightBackDim = 3
+general.padsBrightness = 1
