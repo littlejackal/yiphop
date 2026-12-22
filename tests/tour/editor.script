@@ -1,0 +1,58 @@
+# Sample Editor: the settings of every effect.
+7000 tap button 15          # Editor
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-normalizer.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 tap button 7          # f8
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-amplifier.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-overdrive.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-delay.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-bitcrusher.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-chorus.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-flanger.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-equalizer.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-limiter.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-compressor.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-wt-smoother.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-stretch-beat.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-stretch-note.png
++300 tap button 5          # f6
++300 tap button 7          # f8
++300 quit

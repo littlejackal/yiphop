@@ -60,6 +60,9 @@ check "default map: Alt+C is Config" default-alt-c "=" config
 # Changed: Master on Alt+X; plain M (a pad by default) is Config.
 shot custom-alt-x "$custom" "3000 key alt+x"
 check "custom map: Alt+X is Master" custom-alt-x "=" master
+printf '%s\n' "button.master = option+x" > "$work/option-keys"
+shot option-x "$work/option-keys" "3000 key alt+x"
+check "custom map: option+x is Alt+X" option-x "=" master
 shot custom-alt-m "$custom" "3000 key alt+m"
 check "custom map: Alt+M does nothing" custom-alt-m "=" start
 shot custom-m "$custom" "3000 key m"

@@ -1,0 +1,35 @@
+# Sample Playback: every play mode.
+7000 tap button 14          # Playback
++300 tap button 7          # f8
++700 screenshot playback-loop.png
++300 tap button 7          # f8
++700 screenshot playback-loop-back.png
++300 tap button 7          # f8
++700 screenshot playback-ping-pong.png
++300 press button 19        # hold Instr
++150 encoder 1
++150 encoder 1
++150 encoder 1
++150 encoder 1
++300 release button 19
++700 screenshot playback-slice.png
++300 tap button 5          # f6
++700 screenshot playback-slice-page2.png
++300 press button 19        # hold Instr
++150 encoder 1
++300 release button 19
++700 screenshot playback-beat-slice.png
++300 press button 19        # hold Instr
++150 encoder 1
++300 release button 19
++700 screenshot playback-wavetable.png
++300 press button 19        # hold Instr
++150 encoder 1
++300 release button 19
++700 screenshot playback-granular.png
++300 tap button 1          # f2
++150 encoder 1
++150 encoder 1
++150 encoder 1
++700 screenshot playback-granular-position.png
++300 quit

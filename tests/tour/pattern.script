@@ -1,0 +1,55 @@
+# Pattern editor: its three pages, effect columns, popups, fill and undo.
+7000 tap button 22          # Pattern
++300 tap button 7          # f8
++700 screenshot pattern-page2.png
++300 tap button 7          # f8
++700 screenshot pattern-page3.png
++300 tap button 0          # f1
++700 screenshot pattern-name-keyboard.png
++300 tap button 6          # f7
++300 tap button 7          # f8
++300 press button 0        # hold f1
++150 encoder 1
++150 encoder 1
++700 screenshot pattern-select.png
++300 release button 0
++300 tap button 21          # FX1
++700 screenshot pattern-fx1-column.png
++300 tap button 20          # FX2
++700 screenshot pattern-fx2-column.png
++300 tap button 18          # Note
++300 tap button 28          # Rec
++700 screenshot pattern-edit.png
++300 press button 18        # hold Note
++700 screenshot pattern-note-popup.png
++300 release button 18
++300 press button 19        # hold Instr
++700 screenshot pattern-instrument-popup.png
++300 release button 19
++300 press button 21        # hold FX1
++700 screenshot pattern-fx1-popup.png
++300 tap button 7          # f8
++700 screenshot pattern-fx-description.png
++300 release button 21
++300 press button 20        # hold FX2
++700 screenshot pattern-fx2-popup.png
++300 release button 20
++300 tap button 18          # Note
++300 press button 29        # hold Shift
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 release button 29
++700 screenshot pattern-selection.png
++300 tap button 3          # f4
++700 screenshot pattern-fill.png
++150 encoder 1
++700 screenshot pattern-fill-euclidean.png
++300 tap button 7          # f8
++700 screenshot pattern-filled.png
++300 tap button 5          # f6
++700 screenshot pattern-undone.png
++300 quit

@@ -3,9 +3,11 @@
 3400 tap button 31
 3800 tap button 31
 4200 tap button 32
-4600 tap button 31
-5000 tap button 31
-5400 tap button 7
-5800 encoder 1
-6200 tap button 7
+4500 tap button 31
+4800 tap button 31
+5100 tap button 31
+5400 tap button 31
+5700 tap button 7
+6000 encoder 1
+6300 tap button 7
 7200 quit

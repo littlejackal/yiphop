@@ -73,7 +73,6 @@ class cSampleRecorder : public ModuleBase
           unusedColumnsCover(-1),
           selectedPlace(0),
           currentScreen(0),
-          spectrumTimerConstrains(100),
           levelBarColors(),
           refreshSpectrum(0),
           refreshSpectrumValue(0),
@@ -341,7 +340,6 @@ class cSampleRecorder : public ModuleBase
     uint8_t selectedPlace;
     uint8_t currentScreen;
     strRecorderConfig recorderConfig;
-    uint32_t spectrumTimerConstrains;
     char recTimeValueText[9];
     char playTimeValueText[9];
     char startPointValueText[9];

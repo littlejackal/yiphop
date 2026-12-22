@@ -1,0 +1,20 @@
+# Sample Recorder: a recording made, cropped and saved.
+7000 tap button 16          # Recorder
++700 screenshot recorder-ready.png
++300 tap button 7          # f8
++2000 encoder 0
++700 screenshot recorder-recording.png
++300 tap button 7          # f8
++700 screenshot recorder-stopped.png
++300 tap button 1          # f2
++150 encoder 1
++150 encoder 1
++150 encoder 1
++150 encoder 1
++300 tap button 4          # f5
++700 screenshot recorder-crop.png
++300 tap button 7          # f8
++700 screenshot recorder-save.png
++300 tap button 6          # f7
++700 screenshot recorder-loaded.png
++300 quit

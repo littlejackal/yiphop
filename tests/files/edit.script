@@ -1,0 +1,30 @@
+# Change something of every kind, then either save (edit-save) or just quit.
+7000 tap button 22          # Pattern
++300 tap button 28          # Rec on
++300 tap pad 30             # a note in the first step
++300 tap button 28          # Rec off
++300 press button 1         # f2 held: Length
++300 encoder 1
++300 release button 1
++300 tap button 8           # Instrument Parameters
++300 tap button 0           # f1: Volume
++300 encoder -1
++300 tap button 14          # Sample Playback
++300 tap button 1           # f2: Start
++300 encoder 1
++300 tap button 17          # Song
++300 tap button 28          # Rec on
++300 tap button 3           # f4: Add Slot
++300 tap button 28          # Rec off
++300 tap button 7           # f8: Tempo
++300 encoder 1
++500 tap button 12          # Master
++300 tap button 0           # f1
++300 encoder -1
++300 tap button 13          # Sample Loader: a stereo WAV in place of instrument 1
++700 tap button 31          # Down, past the folders to stereo.wav
++300 tap button 31
++300 tap button 31
++300 tap button 1           # f2: Add next
++500 tap button 7           # f8: Yes, replace
++3000 screenshot edited.png

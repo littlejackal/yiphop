@@ -1,0 +1,22 @@
+# Config: every group and a value being changed. Not System: it shows the
+# version and the folders, which are not the same everywhere.
+7000 tap button 11          # Config
++700 screenshot config-project.png
++300 tap button 7          # f8
++300 tap button 7          # f8
++700 screenshot config-editing.png
++150 encoder 1
++700 screenshot config-changed.png
++300 tap button 6          # f7
++700 screenshot config-cancelled.png
++300 tap button 30          # Left
++300 tap button 31          # Down
++700 screenshot config-general.png
++300 tap button 31          # Down
++700 screenshot config-midi.png
++300 tap button 31          # Down
++700 screenshot config-metronome.png
++300 tap button 31          # Down
++300 tap button 31          # Down
++700 screenshot config-info.png
++300 quit

@@ -1,0 +1,20 @@
+# File > Import Mod: the only file in Mod/, then File > Save As, named "6".
+7000 tap button 10          # File
++300 tap button 2           # f3: Import Mod
++500 tap button 31          # Down, past ".."
++300 tap button 7           # f8: Import
++500 tap button 6           # f7: Don't Save (the empty new project)
++15000 tap button 22        # Pattern
++700 screenshot pattern.png
++300 tap button 17          # Song
++700 screenshot song.png
++300 tap button 8           # Instrument Parameters
++700 screenshot instrument.png
++300 tap button 14          # Sample Playback: the sample as it is in memory
++700 screenshot sample.png
++300 tap button 10          # File
++300 tap button 4           # f5: Save As
++300 tap button 7           # f8: Save Here
++500 tap pad 5              # types 6 over the suggested name
++300 tap button 7           # f8: Save
++15000 quit

@@ -39,7 +39,13 @@ bit.
       input" when there is none or macOS denies the microphone (AVFoundation
       check, macOS only); IRIX AL lists inputs by type (mic/line/digital);
       Gain as a software gain (the codec calls do nothing on the host)
-- [ ] IRIX sound: recorder input from the default input, not yet tried
+- [ ] IRIX sound: recorder input from the default input. First try
+      (2026-12-22) froze on a nearly silent input: fixed, see
+      [#15](https://github.com/littlejackal/yiphop/issues/15); still to
+      do: record something and play it back
+- [x] Fix [#16](https://github.com/littlejackal/yiphop/issues/16): the
+      recorder redraws the waveform every 40 ms while recording. The Tracker
+      starts at 100 ms and slows down by 50 ms with every redraw
 - [ ] Sound: input gain and EQ (codec calls) still do nothing on the host
 - [ ] Keys on an SGI keyboard: not checked key by key
 - [ ] Clang warnings from upstream headers (each counted once per file that
@@ -162,8 +168,8 @@ pitch bend and real-time messages (clock, start, stop, continue), and
 receives notes, CC, program change, clock, transport and song position
 (`MidiReceiveActions`). Clock out is timed through
 `Timer::scheduleMidiClockUs`. On the host, `HostUartMidi` (`HostMidi.h`)
-carries these to and from a MIDI backend; the timer still calls the clock
-back at once (see the clock items below). The Tracker's USB MIDI stays out
+carries these to and from a MIDI backend; `HostTimer`
+schedules the clock through it. The Tracker's USB MIDI stays out
 of scope; its DIN MIDI is what we stand in for.
 
 Backends, behind one host interface and chosen at run time like video and
@@ -188,7 +194,9 @@ those, and turns MIDI 2.0 channel voice messages (type 4) into MIDI 1.0
 ones. Discovery is mDNS/DNS-SD (`_midi2._udp`): on the Mac through
 Bonjour (`dns_sd.h`); IRIX has no mDNS, so there the peer is given as
 address and port, and peers reach yiphop by address. RTP-MIDI (Apple's
-older network MIDI) is not planned: macOS bridges it to CoreMIDI already.
+older network MIDI) is a wish of its own
+([#14](https://github.com/littlejackal/yiphop/issues/14)): most network
+boxes with DIN ports speak it, and macOS bridges it to CoreMIDI already.
 
 - [x] Host MIDI layer (2026-12-21, `HostMidi.h`): a backend interface
       carrying MIDI 1.0 bytes in and out; a parser (running status,
@@ -207,23 +215,46 @@ older network MIDI) is not planned: macOS bridges it to CoreMIDI already.
       and its next timer, and queues what comes in for the main loop.
       `--midi loopback` sends everything back in through it, for tests.
       CoreMIDI needs none (it calls back on its own thread)
-- [ ] Following an external clock: the main loop reads MIDI in once a
-      frame, too coarse for a tick every ~21 ms at 120 BPM. Needs the
-      backends to timestamp bytes as they arrive (CoreMIDI and libmd
-      stamp events already; the MIDI thread can stamp the rest)
-- [ ] Clock: `scheduleMidiClockUs` on the host (a timer thread or the
-      audio thread, whichever keeps the clock steadier); measure jitter
-      against the tempo. Clock in: follow an external clock, with
-      `slaveClockComp`
+- [x] Clock out and in (2026-12-22). Audio blocks are rendered in bursts;
+      `HostUartMidi::beginBlock()` works out when each will be heard,
+      smoothed. Out: `HostMidiScheduler` sends every message made in a
+      block when the block is heard, clock ticks at their place inside it,
+      so MIDI is in time with yiphop's sound. In: bytes are stamped as
+      they arrive, and a block takes them a fixed time later (the audio
+      latency). Measured on the Mac at 130 BPM with sound (12 s, standard
+      deviation of the tick interval): out 0.15 ms, was 6 ms; following
+      another yiphop 1.4 ms, was 5.5 ms (the sequencer moves once per
+      block, 2.9 ms, as on the Tracker)
+- [x] Clock on IRIX (2026-12-22, Tezro, same measurement): out 0.2 ms,
+      following 1.9 ms. Timed waits are rounded to 10 ms there (out was
+      3 ms), so the scheduler covers the last 20 ms with short sleeps,
+      which are rounded to about 1 ms
+- [ ] Unexplained on the Tezro: twice, within minutes of booting, the
+      sound of two yiphops stopped for 0.4 and 0.7 s at the same moment
+      (one dropout each; both runs used `net`). Not seen in the 20 copies
+      run after that, with and without `net`. Watch for it
+- [x] MIDI in from a real keyboard (2026-12-22): through a generic USB
+      adapter and `coremidi` on the Mac, 76 notes on and off, chords and
+      velocities all arrived; in a second test 1706 messages, ten
+      controllers over their full range and pitch bend (which the firmware
+      ignores). Recording notes into a pattern gives the same result from
+      MIDI as from the pads, stopped and playing (scripted). Not yet: a
+      pedal, program change
+- [ ] Clock against real gear and a real Tracker, both ways, with
+      `slaveClockComp`; the output's own delay after yiphop's queue is not
+      known, so MIDI may lead the sound by a few ms
 - [x] Testing without a backend (2026-12-21): input scripts send MIDI in
       (`midi 90 3c 64`), `--midi-log FILE` writes every message in and
       out with its time, and `tests/midi.sh` checks transport in and out,
       the clock rate, the settings that turn them off, and the parser.
       Seen by hand: notes in recorded into a pattern in Rec mode
-- [ ] Notes and CC out checked against a project with MIDI instruments
-      (the test projects play samples only, so none go out yet)
-- [ ] Clock out in virtual time follows the audio blocks of a frame
-      (ticks 17-21 ms apart at 130 BPM, 52 a second as they should be)
+- [x] Notes and CC out (2026-12-22): `--make-midi-project NAME` writes a
+      project that plays MIDI instruments only (docs/MIDI.md), and
+      `tests/midi.sh` plays it and checks every message. Firmware quirk
+      left as it is: poly aftertouch on a step without a note goes out
+      for note 127. To compare with a real Tracker: the same project there
+- [x] Clock out in virtual time (2026-12-22): ticks are logged at their
+      own times, evenly spaced; `tests/midi.sh` checks it
 - [x] `coremidi` (Mac, 2026-12-21): yiphop is always a virtual
       "yiphop" source and destination; `--midi-port NAME` also connects
       to the sources and destinations whose names contain NAME. Uses the
@@ -258,37 +289,49 @@ older network MIDI) is not planned: macOS bridges it to CoreMIDI already.
       a lossy-network test (needs a test-only option to drop packets)
 - [ ] `net` discovery: mDNS `_midi2._udp` on the Mac (Bonjour's
       `dns_sd`), so Audio MIDI Setup lists yiphop; on IRIX by address
-- [ ] `net` interop: yiphop on the Mac with yiphop on the Tezro. Done
-      with macOS (2026-12-21, a Network MIDI 2 session in Audio MIDI
-      Setup, MIDI 2.0 protocol, port 5004): yiphop invited it and showed
-      as a connected peer; transport and every clock tick went both ways
+- [x] `net` between yiphop on the Mac and on the Tezro (2026-12-22):
+      clock, start and stop both ways, every message in order, no
+      dropouts; clock jitter on arrival 3.0-3.6 ms (0.15-0.18 when sent),
+      about 1 message in 100 10 ms or more late, 43 ms at worst. Pings
+      varied from 2 to 27 ms at the time. The MIDI test project too:
+      all 2676 messages in order each way; 99% within 6 ms of the fastest
+      to the Tezro and 37 ms from it. The late ones point to the Mac's
+      Wi-Fi, not yiphop: between two yiphops on one machine none was more
+      than 2.6 ms late (Mac and Tezro), the Mac's pings to its own router
+      took up to 33 ms, the Tezro's (wired) under 0.4 ms. To confirm with
+      the Mac on a cable
+- [ ] `net` interop with other programs. Done with macOS (2026-12-21, a
+      Network MIDI 2 session in Audio MIDI Setup, MIDI 2.0 protocol, port
+      5004): yiphop invited it and showed as a connected peer; transport and every clock tick went both ways
       (through the session's CoreMIDI endpoint to a second yiphop), and
       notes and a controller sent into the session arrived intact.
+      From the Tezro as well (2026-12-22): the MIDI test project through
+      the Mac's session into FluidSynth, every message in order, and it
+      sounded right.
       Not tried: macOS inviting yiphop (Add in MIDI Network Setup)
 - [ ] Faithful to the Tracker: what it sends for a project (notes, CC,
       clock, transport) and how it answers input, checked against a real
       Tracker with a MIDI interface
 - [x] Choosing ports (2026-12-22): `midiHost.backend` and `midiHost.port`
       in the settings file, overridden by `--midi` and `--midi-port`;
-      `tests/midi.sh` checks both. A Config screen only if it fits the
-      Tracker's MIDI page without new layout
+      `tests/midi.sh` checks both
 - [x] `docs/MIDI.md` (2026-12-22): setting up each backend (startmidi on
       IRIX, Audio MIDI Setup on the Mac, the network); SECURITY.md says
       what listening for network MIDI exposes
+- [x] Fix [#19](https://github.com/littlejackal/yiphop/issues/19): choose the
+      MIDI device and port in Config, while running
 
 ## M7 onward: IRIX builds and hardware (Octane/Tezro first, O2 later)
 
 - [ ] **Byte order.** IRIX on MIPS is big-endian; the Tracker's files are
       little-endian.
-  - [ ] Open a Tracker project on the SGI, save it, open the saved files
-        on the Mac
-  - [ ] Older file versions on big-endian: a project file of another size
-        gets only its header swapped, an older instrument gets the current
-        layout's leading fields swapped; `mtFileManagerOldVersionRecovery`
-        then reads old layouts that may not match. Needs per-version field
-        lists
-  - [ ] MOD/IT import and MOD export: their parsers read the files' words
-        directly (MOD is big-endian, IT little-endian); not yet checked
+  - [x] Open a project on the SGI and save it: the files are byte for byte
+        those the Mac saves (`tests/files.sh`)
+  - [x] Older file versions on big-endian: project files from version 1 to
+        17, patterns 1-5 and instruments 1-8 give the same project and
+        sound as on the Mac (`tests/files.sh`)
+  - [x] MOD/IT import and IT export: the same files as on the Mac
+        (`tests/files.sh`)
   - [x] The config (`strMtConfig`) is no longer a file: the settings are
         text, which moves between machines
   - [ ] Stream reads through `readSectorsAsync` (the Teensy's DMA path)
@@ -310,6 +353,21 @@ older network MIDI) is not planned: macOS bridges it to CoreMIDI already.
       Mac builds against Homebrew's sdl2-compat (the SDL2 API over SDL3),
       so a behaviour difference of real SDL2 would show only on the SGI
 - [ ] O2 support
+
+## M8: releases (not started)
+
+Ready-made downloads on GitHub Releases, with CI and packaging:
+
+- [x] One command that runs every test, for CI: `make test`
+- [ ] Fix [#17](https://github.com/littlejackal/yiphop/issues/17): macOS
+- [ ] Fix [#18](https://github.com/littlejackal/yiphop/issues/18): IRIX
+  - [x] `tools/release-irix.sh` makes a `.tar.gz` and an `inst` package
+        with a desktop icon (`.tardist`) from one binary
+  - [x] Installing the `.tardist` with `inst` and removing it again, which
+        leaves nothing behind (Tezro, 6.5.30)
+  - [x] The icon in the Icon Catalog, after logging in again
+- [ ] Fix [#22](https://github.com/littlejackal/yiphop/issues/22): started
+      from its icon, yiphop also opens a window with its output
 
 ## Notes
 

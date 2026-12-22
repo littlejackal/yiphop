@@ -1,4 +1,5 @@
 #include "HostMidiThread.h"
+#include "HostAudioThread.h"
 #include "HostClock.h"
 #include "yiphopLog.h"
 
@@ -22,16 +23,19 @@ const uint64_t kMaxWaitUs = 500000;
 } // namespace
 
 HostMidiThread::HostMidiThread()
-    : client(0), started(false), quit(false), openDone(false), opened(false)
+    : client(0), started(false), quit(false), openDone(false), opened(false),
+      syncWanted(0), syncDone(0), looping(false)
 {
     wakePipe[0] = wakePipe[1] = -1;
     pthread_mutex_init(&lock, 0);
     pthread_cond_init(&openCond, 0);
+    pthread_cond_init(&syncCond, 0);
 }
 
 HostMidiThread::~HostMidiThread()
 {
     stop();
+    pthread_cond_destroy(&syncCond);
     pthread_cond_destroy(&openCond);
     pthread_mutex_destroy(&lock);
 }
@@ -110,7 +114,21 @@ void HostMidiThread::send(const uint8_t* bytes, size_t count)
         wake();
 }
 
-void HostMidiThread::receive(std::vector<uint8_t>& out)
+void HostMidiThread::sync()
+{
+    if (!started)
+        return;
+    pthread_mutex_lock(&lock);
+    unsigned wanted = ++syncWanted;
+    pthread_mutex_unlock(&lock);
+    wake();
+    pthread_mutex_lock(&lock);
+    while (looping && (int)(syncDone - wanted) < 0)
+        pthread_cond_wait(&syncCond, &lock);
+    pthread_mutex_unlock(&lock);
+}
+
+void HostMidiThread::receive(std::vector<HostMidiByte>& out)
 {
     if (!started)
         return;
@@ -125,6 +143,7 @@ void HostMidiThread::receive(std::vector<uint8_t>& out)
 
 void* HostMidiThread::run(void* self)
 {
+    HostAudioThread::wakeOnTime();
     ((HostMidiThread*)self)->loop();
     return 0;
 }
@@ -135,6 +154,7 @@ void HostMidiThread::loop()
     pthread_mutex_lock(&lock);
     opened = ok;
     openDone = true;
+    looping = ok;
     pthread_cond_signal(&openCond);
     pthread_mutex_unlock(&lock);
     if (!ok)
@@ -168,6 +188,7 @@ void HostMidiThread::loop()
             yiphopLog("yiphop: MIDI thread: select failed (%s)\n", strerror(errno));
             break;
         }
+        uint64_t wokeUs = hostClockUs();
         if (n > 0 && FD_ISSET(wakePipe[0], &readSet))
         {
             char drain[64];
@@ -180,6 +201,7 @@ void HostMidiThread::loop()
 
         pthread_mutex_lock(&lock);
         out.swap(outQueue);
+        unsigned syncing = syncWanted;
         pthread_mutex_unlock(&lock);
         if (!out.empty())
         {
@@ -191,11 +213,34 @@ void HostMidiThread::loop()
         if (!in.empty())
         {
             pthread_mutex_lock(&lock);
-            inQueue.insert(inQueue.end(), in.begin(), in.end());
+            for (size_t i = 0; i < in.size(); i++)
+            {
+                HostMidiByte b;
+                b.us = wokeUs;
+                b.byte = in[i];
+                inQueue.push_back(b);
+            }
             pthread_mutex_unlock(&lock);
             in.clear();
         }
         waitUs = client->tick(hostClockUs());
+        pthread_mutex_lock(&lock);
+        if (syncDone != syncing)
+        {
+            syncDone = syncing;
+            pthread_cond_signal(&syncCond);
+        }
+        pthread_mutex_unlock(&lock);
     }
+    pthread_mutex_lock(&lock);
+    looping = false;
+    pthread_cond_signal(&syncCond);
+    pthread_mutex_unlock(&lock);
+    // What was sent just before stop(), note offs above all, still goes out.
+    pthread_mutex_lock(&lock);
+    out.swap(outQueue);
+    pthread_mutex_unlock(&lock);
+    if (!out.empty())
+        client->writeOutput(&out[0], out.size());
     client->threadClose();
 }

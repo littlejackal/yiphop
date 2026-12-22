@@ -97,7 +97,13 @@ A CE change usually has to be adapted to these before it builds or behaves:
    - B12: Export as .it failed without a `Mod/` folder
    - B13: opening a project marked it not saved
    - B24: Save As over a folder that is not a project deleted its files
-8. **Line endings.** All of yiphop is LF (`.gitattributes`); about a third
+8. **Deliberate differences**, to keep when porting CE changes:
+   - The Sample Recorder redraws the waveform every 40 ms while recording
+     (`recordingWaveformMs` in `fSampleRec.cpp`); CE slows down from 100 ms
+     by 50 ms with every redraw (issue #16).
+   - Config > MIDI starts with two rows of yiphop's own, MIDI device and
+     Port (`yiphopMidi.h`; issue #19).
+9. **Line endings.** All of yiphop is LF (`.gitattributes`); about a third
    of CE's core files are CRLF. Compare with `git diff --ignore-cr-at-eol`
    or `diff --strip-trailing-cr`.
 

@@ -1,0 +1,5 @@
+# File > Export > As .it.
+7000 tap button 10          # File
++300 tap button 5           # f6: Export
++300 tap button 4           # f5: Export As .it
++15000 quit

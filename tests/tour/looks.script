@@ -1,0 +1,73 @@
+# Config > General: the settings that change how the pattern is drawn.
+7000 tap button 11          # Config
++300 tap button 31          # Down
++300 tap button 32          # Right
++300 tap button 31          # Down
++300 tap button 7          # f8
++700 screenshot looks-themes.png
++150 encoder 1
++300 tap button 7          # f8
++300 tap button 6          # f7
++300 tap button 30          # Left
++300 tap button 22          # Pattern
++700 screenshot looks-theme.png
++300 tap button 11          # Config
++300 tap button 32          # Right
++300 tap button 31          # Down
++300 tap button 7          # f8
++700 screenshot looks-fonts.png
++150 encoder 1
++300 tap button 7          # f8
++300 tap button 6          # f7
++300 tap button 30          # Left
++300 tap button 22          # Pattern
++700 screenshot looks-font.png
++300 tap button 11          # Config
++300 tap button 32          # Right
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 7          # f8
++700 screenshot looks-numberings.png
++150 encoder 1
++300 tap button 7          # f8
++300 tap button 6          # f7
++300 tap button 30          # Left
++300 tap button 22          # Pattern
++700 screenshot looks-numbering.png
++300 tap button 11          # Config
++300 tap button 32          # Right
++300 tap button 31          # Down
++300 tap button 7          # f8
++700 screenshot looks-arrangements.png
++150 encoder 1
++300 tap button 7          # f8
++300 tap button 6          # f7
++300 tap button 30          # Left
++300 tap button 22          # Pattern
++700 screenshot looks-arrangement.png
++300 tap button 11          # Config
++300 tap button 32          # Right
++300 tap button 31          # Down
++300 tap button 7          # f8
++700 screenshot looks-top-infos.png
++150 encoder 1
++300 tap button 7          # f8
++300 tap button 6          # f7
++300 tap button 30          # Left
++300 tap button 22          # Pattern
++700 screenshot looks-top-info.png
++300 tap button 11          # Config
++300 tap button 32          # Right
++300 tap button 31          # Down
++300 tap button 7          # f8
++700 screenshot looks-notes.png
++150 encoder 1
++300 tap button 7          # f8
++300 tap button 6          # f7
++300 tap button 30          # Left
++300 tap button 22          # Pattern
++700 screenshot looks-note-display.png
++300 quit

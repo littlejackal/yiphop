@@ -34,10 +34,11 @@ An early build for testers.
   still differ ([issues](https://github.com/littlejackal/yiphop/issues?q=label%3Abug)).
 - MIDI in and out: serial MIDI on IRIX (libmd), CoreMIDI on the Mac, and
   Network MIDI 2.0 on both, which also works with the Mac's own network
-  sessions ([docs/MIDI.md](docs/MIDI.md)). Still to come: a steadier
-  clock and following an external one ([milestone M6](docs/MILESTONES.md)).
-- Not yet: the Octane and O2, and some file formats on big-endian IRIX
-  ([M7](docs/MILESTONES.md)).
+  sessions ([docs/MIDI.md](docs/MIDI.md)). It sends a steady clock and follows
+  an external one. A real keyboard works through a USB
+  adapter on the Mac; other gear is untested
+  ([milestone M6](docs/MILESTONES.md)).
+- Not yet tested: the Octane and O2 ([M7](docs/MILESTONES.md)).
 
 Expect bugs, and back up projects before opening them here.
 
@@ -75,8 +76,8 @@ options; `yiphop --help` lists the command-line options.
   and `Samples/` unless its settings say otherwise. Your home folder also
   shows as Home in the file browsers.
 - **Keys:** the keyboard's four letter rows are the 48 pads, the function
-  keys the buttons under the screen, Alt with a letter the mode buttons,
-  and the mouse wheel the encoder. The window shows a panel laid out like
+  keys the buttons under the screen, Alt (Option on the Mac) with a
+  letter the mode buttons, and the mouse wheel the encoder. The window shows a panel laid out like
   the Tracker's front with each key on its control, and the controls can
   be clicked. [docs/DESKTOP-KEYS.md](docs/DESKTOP-KEYS.md) has the full
   table; the keys can be changed in `.config.kbd` in the data folder.

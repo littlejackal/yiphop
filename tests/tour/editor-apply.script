@@ -1,0 +1,17 @@
+# Sample Editor: an effect applied and undone, the second page.
+7000 tap button 15          # Editor
++300 tap button 7          # f8
++300 tap button 7          # f8
++300 tap button 7          # f8
++300 tap button 5          # f6
++700 screenshot editor-apply-reversed.png
++300 tap button 3          # f4
++700 screenshot editor-apply-undone.png
++300 tap button 4          # f5
++700 screenshot editor-apply-page2.png
++300 tap button 1          # f2
++700 screenshot editor-apply-export.png
++300 tap button 5          # f6
++300 tap button 0          # f1
++700 screenshot editor-apply-load.png
++300 quit

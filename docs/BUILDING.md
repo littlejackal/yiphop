@@ -25,6 +25,7 @@ Tracker export with a render, [TRACKER-REFERENCES.md](TRACKER-REFERENCES.md)).
 
 | Command | Does |
 |---|---|
+| `make test` | builds and runs every test suite ([TESTING.md](TESTING.md)) |
 | `make check` | checks the generated files, renders the reference projects and compares checksums |
 | `tests/bench.sh` | display benchmark, see [BENCHMARKS.md](BENCHMARKS.md) |
 | `make generate` | regenerates `OemData.cpp` (from `oem-data/`) and the swap tables (the latter needs python3 and clang) |
@@ -107,18 +108,29 @@ record `frames.bin` on the Mac with `yiphop --record-frames frames.bin`,
 then `./build/irix-n32/replay_frames frames.bin frame.png` renders the last
 frame, which should match the Mac's `--screenshot`.
 
-### A tester release
+### The release packages
 
 ```bash
 sh tools/release-irix.sh
 ```
 
 On the SGI, from a checkout with no uncommitted changes, it does a clean
-build and makes `build/release/yiphop-VERSION-COMMIT-irix-n32.tar.gz`:
-the binary, `README.txt` (from `tools/release/README.txt`, the testers'
-instructions), `LICENSE` and `NOTICE.md`. A copy of the exact binary stays
-beside it in `build/release/`, to read testers' core files with
-(`dbx yiphop core`).
+build and makes two packages of the same binary in `build/release/`:
+
+- `yiphop-VERSION-COMMIT-irix-n32.tar.gz`, to unpack and run anywhere: the
+  binary, `README.txt` (from `tools/release/README.txt`, the testers'
+  instructions), `LICENSE` and `NOTICE.md`;
+- `yiphop-VERSION-COMMIT.tardist`, for `inst` and Software
+  Manager: the same files in `/usr/bin` and `/usr/share/yiphop`, and a
+  desktop icon in the Icon Catalog. It needs SGI's Software Packager
+  (`inst_dev.sw.base`) to build, but not root. Its sources are in
+  `tools/release/irix/`.
+
+Beside them are their checksums (`.cksum`) and the exact binary
+(`.yiphop`), to read testers' core files with (`dbx yiphop core`). On a
+commit tagged with its version (`v0.1.1`) the names leave out `COMMIT`.
+`inst` compares versions as whole numbers: 0.1.1 is 101, 1.0.0 is 10000, so
+MINOR and PATCH must stay below 100.
 
 ## Running
 
@@ -145,16 +157,18 @@ input for tests and screenshots.
 ## Before committing
 
 ```bash
-make check
+make test
 ```
 
-It uses the test projects in `tests/projects/` ([TESTING.md](TESTING.md)
-says where to get them) and skips their checks, with a note, when they
-are not there. It renders four of them and compares the WAV
-files with `tests/references.cksum` ("all 48 files match the references"),
-then draws 15 screens of each of two projects headless and compares the
-PNGs with `tests/screenshots.cksum` ("all 30 screenshots match the
-references").
+It ends with "all test suites pass" ([TESTING.md](TESTING.md)). Its sound and
+screenshot part, `make check` on its own, renders projects and compares the WAV files with
+`tests/references.cksum` ("all 72 files match the references"), and draws 15
+screens of each of three projects and 133 of a tour of the user interface
+headless, and compares the PNGs with `tests/screenshots.cksum` ("all 178
+screenshots match the references"). Some
+of the projects have to be downloaded to `tests/projects/`
+([TESTING.md](TESTING.md) says where from); when they are not there, only the
+generated ones are checked (24 files and 148 screenshots), with a note.
 After a deliberate change, `tests/references.sh render` or
 `tests/screenshots.sh render` rewrites a manifest; commit it with the change.
 

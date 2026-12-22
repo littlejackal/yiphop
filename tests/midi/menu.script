@@ -1,0 +1,20 @@
+# yiphop C in the MIDI device case of tests/midi.sh. Config > MIDI > MIDI
+# device: Network (two rows down from Off, on the Mac and on IRIX).
+7000 tap button 11
+7300 tap button 31
+7600 tap button 31
+7900 tap button 32
+8200 tap button 7
+8500 encoder 1
+8800 encoder 1
+9100 tap button 7
+# Time for D to connect, then play the song.
+13500 tap button 17
+14000 tap button 23
+# Off again, while a note sounds.
+15000 tap button 11
+15400 tap button 7
+15700 encoder -1
+16000 encoder -1
+16300 tap button 7
+17500 quit

@@ -1,0 +1,30 @@
+# Song editor.
+7000 tap button 17          # Song
++300 tap button 28          # Rec
++300 tap button 31          # Down
++700 screenshot song-slot.png
++300 tap button 3          # f4
++700 screenshot song-added.png
++300 tap button 4          # f5
++700 screenshot song-deleted.png
++300 tap button 2          # f3
++700 screenshot song-undo.png
++3000 encoder 0
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++700 screenshot song-pattern.png
++300 tap button 7          # f8
++150 encoder 1
++150 encoder 1
++150 encoder 1
++150 encoder 1
++150 encoder 1
++700 screenshot song-tempo.png
++300 tap button 30          # Left
++300 tap button 30          # Left
++300 tap button 31          # Down
++700 screenshot song-track.png
++300 tap button 1          # f2
++700 screenshot song-playing.png
++300 quit

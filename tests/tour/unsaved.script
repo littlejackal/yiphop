@@ -1,0 +1,11 @@
+# A changed project: what File > New asks.
+7000 tap button 22          # Pattern
++300 tap button 28          # Rec
++300 tap pad 30
++700 screenshot unsaved-note-entered.png
++300 tap button 28          # Rec
++300 tap button 10          # File
++700 screenshot unsaved-file.png
++300 tap button 0          # f1
++700 screenshot unsaved-new.png
++300 quit

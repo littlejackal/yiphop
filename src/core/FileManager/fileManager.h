@@ -145,6 +145,14 @@ class cFileManager
     // yiphop: writes the synthetic stress project /Projects/name
     // (fileManagerStress.cpp; the undocumented --make-stress-project).
     bool writeStressProject(const char* name);
+    // The MIDI test project (fileManagerMidiProject.cpp;
+    // --make-midi-project).
+    bool writeMidiProject(const char* name);
+    // yiphop: writes the test project (fileManagerTestProject.cpp;
+    // --make-test-project).
+    bool writeTestProject(const char* name);
+    bool makeProjectFolders(const char* name);
+    bool writeProjectFile(const char* name, strMtProject& project);
     bool writeWholeFile(const char* path, const void* data, uint32_t size);
     cFileManager()
       : fileSystem(NULL),

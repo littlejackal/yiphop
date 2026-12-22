@@ -1,0 +1,34 @@
+# Instrument parameters: both pages, automation in each form, MIDI mapping.
+7000 tap button 8          # Params
++300 tap button 4          # f5
++150 encoder 1
++700 screenshot instrument-filter.png
++300 tap button 7          # f8
++700 screenshot instrument-effects.png
++300 tap button 4          # f5
++700 screenshot instrument-midi-mapping.png
++300 tap button 8          # Params
++300 press button 19        # hold Instr
++150 encoder 1
++150 encoder 1
++150 encoder 1
++150 encoder 1
++150 encoder 1
++150 encoder 1
++150 encoder 1
++150 encoder 1
++700 screenshot instrument-popup.png
++300 release button 19
++700 screenshot instrument-low-pass.png
++300 tap button 8          # Params
++300 tap button 31          # Down
++300 tap button 31          # Down
++700 screenshot instrument-cutoff-envelope.png
++300 tap button 2          # f3
++150 encoder 1
++700 screenshot instrument-cutoff-lfo.png
++150 encoder 1
++700 screenshot instrument-cutoff-wt-envelope.png
++150 encoder 1
++700 screenshot instrument-cutoff-wt-lfo.png
++300 quit

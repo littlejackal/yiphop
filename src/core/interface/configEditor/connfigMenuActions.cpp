@@ -13,6 +13,9 @@
 #include "Platform.h"
 #include "configEditor/configMenuActions.h"
 #include "ThemeManager.h"
+#ifdef YIPHOP_POSIX
+#include "yiphopMidi.h"
+#endif
 
 #include "Tracker.h"
 #include "core/interface.h"
@@ -73,6 +76,24 @@ void setDisplayFont()
     mtInterface.deactivateModule(&configEditor);
     mtInterface.activateModule(&configEditor, 0);
 }
+
+#ifdef YIPHOP_POSIX
+// yiphop: stopping first sends the note offs to the old device, and ends
+// notes held from it.
+void setMidiDevice()
+{
+    sequencer.stop();
+    yiphopMidiDeviceChosen();
+    refreshMidiMenuOptions();
+}
+
+void setMidiPort()
+{
+    sequencer.stop();
+    yiphopMidiPortChosen();
+    refreshMidiMenuOptions();
+}
+#endif
 
 void setPadsBrightness()
 {

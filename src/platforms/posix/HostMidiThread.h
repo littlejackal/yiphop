@@ -17,6 +17,7 @@
 #include <pthread.h>
 #include <stddef.h>
 #include <vector>
+#include "HostMidi.h" // HostMidiByte
 
 class HostMidiThread
 {
@@ -59,8 +60,12 @@ class HostMidiThread
     // Any thread: queue complete messages to send. Never blocks on the
     // backend.
     void send(const uint8_t* bytes, size_t count);
-    // Main loop: append the bytes received since the last call.
-    void receive(std::vector<uint8_t>& out);
+    // Waits until the thread has written everything queued so far and read
+    // its input after that.
+    void sync();
+    // Any thread: append the bytes received since the last call, stamped
+    // with when the thread woke for them.
+    void receive(std::vector<HostMidiByte>& out);
 
   private:
     static void* run(void* self);
@@ -77,8 +82,14 @@ class HostMidiThread
     bool openDone;
     bool opened;
     pthread_cond_t openCond;
+    // sync(): the thread notes syncWanted as it takes the queue, and sets
+    // syncDone to it once that pass is over (looping: false once it has ended).
+    unsigned syncWanted; // lock
+    unsigned syncDone;   // lock
+    bool looping;        // lock
+    pthread_cond_t syncCond;
     std::vector<uint8_t> outQueue; // lock
-    std::vector<uint8_t> inQueue;  // lock
+    std::vector<HostMidiByte> inQueue; // lock
 };
 
 #endif

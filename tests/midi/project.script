@@ -1,0 +1,5 @@
+# The MIDI test project's song, once through: 4 patterns of 4 s.
+7000 tap button 17
+8000 tap button 23
+23990 tap button 23
+25000 quit

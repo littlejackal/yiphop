@@ -10,6 +10,14 @@
 
 int16_t zeroblock[AUDIO_BLOCK_SAMPLES];
 
+// The gain follower's coefficient for a time in the subtle mode. The exp is
+// worked out in double and rounded once: IRIX's and macOS's expf differ in the
+// last bit, which made the limited mix differ too.
+static float limiterCoefficient(float time)
+{
+    return 1 - (float)exp((double)(-2.2f * (1000.0f / (44100.0f * time))));
+}
+
 AUDIO_CORE_FLASH void AudioEffectLimiter::begin()
 {
     setAttack(mtProject.values.limiterAttack);
@@ -33,7 +41,7 @@ AUDIO_CORE_FLASH void AudioEffectLimiter::setThreshold(uint16_t ts)
 AUDIO_CORE_FLASH void AudioEffectLimiter::setAttack(uint16_t a)
 {
     if (mtProject.values.limiterMode == limiterModeSubtle)
-        attackTime = 1 - expf(-2.2f * (1000.0f / (44100.0f * a)));
+        attackTime = limiterCoefficient(a);
     else if (mtProject.values.limiterMode == limiterModeHard)
         attackTime = a / 1000.0f;
 #ifdef AUDIO_NULL_IS_SILENCE
@@ -44,7 +52,7 @@ AUDIO_CORE_FLASH void AudioEffectLimiter::setAttack(uint16_t a)
 AUDIO_CORE_FLASH void AudioEffectLimiter::setRelease(float r)
 {
     if (mtProject.values.limiterMode == limiterModeSubtle)
-        releaseTime = 1 - expf(-2.2f * (1000.0f / (44100.0f * r)));
+        releaseTime = limiterCoefficient(r);
     else if (mtProject.values.limiterMode == limiterModeHard)
         releaseTime = r / 1000.0f;
 #ifdef AUDIO_NULL_IS_SILENCE

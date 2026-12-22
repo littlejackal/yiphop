@@ -1,0 +1,21 @@
+# Master: its pages and the two mixers.
+7000 tap button 12          # Master
++300 tap button 1          # f2
++700 screenshot master-reverb.png
++300 tap button 7          # f8
++300 tap button 2          # f3
++700 screenshot master-delay.png
++300 tap button 7          # f8
++300 tap button 3          # f4
++700 screenshot master-limiter.png
++300 tap button 7          # f8
++300 tap button 4          # f5
++700 screenshot master-eq.png
++300 tap button 7          # f8
++300 tap button 12          # Master
++700 screenshot master-track-mixer.png
++300 tap button 1          # f2
++700 screenshot master-muted.png
++300 tap button 12          # Master
++700 screenshot master-global-mixer.png
++300 quit

@@ -1,0 +1,12 @@
+# File > Export: the song's stems exported while its progress is shown, then to .it.
+7000 tap button 10          # File
++300 tap button 5          # f6
++300 tap button 1          # f2
++700 screenshot export-stems.png
++9000 encoder 0
++700 screenshot export-stems-done.png
++300 tap button 4          # f5
++700 screenshot export-it.png
++9000 encoder 0
++700 screenshot export-it-done.png
++300 quit

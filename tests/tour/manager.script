@@ -1,0 +1,21 @@
+# File Manager: folders, viewer, keyboards, confirmations.
+7000 tap button 10          # File
++300 tap button 7          # f8
++300 tap button 0          # f1
++700 screenshot manager-home.png
++300 tap button 31          # Down
++300 tap button 31          # Down
++700 screenshot manager-file.png
++300 tap button 2          # f3
++700 screenshot manager-viewer.png
++300 tap button 7          # f8
++700 screenshot manager-back.png
++300 tap button 6          # f7
++700 screenshot manager-rename.png
++300 tap button 6          # f7
++300 tap button 5          # f6
++700 screenshot manager-delete.png
++300 tap button 6          # f7
++300 tap button 1          # f2
++700 screenshot manager-new-folder.png
++300 quit

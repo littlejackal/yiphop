@@ -40,6 +40,8 @@
 #include "HostInput.h"
 #include "HostPanel.h"
 #include "HostScript.h"
+#include "HostMidiDevices.h"
+#include "HostTestInput.h"
 #include "HostKeyMap.h"
 #include "HostWindow.h"
 #include "Tracker.h"
@@ -237,6 +239,9 @@ void help()
            "\n"
            "Testing\n"
            "  --input-script FILE   timed button, pad, encoder and MIDI input\n"
+           "  --audio-in FILE       the recorder hears this WAV (16-bit, 44.1 kHz) instead\n"
+           "                        of the sound input: a second of silence, then the\n"
+           "                        file over and over\n"
            "  --midi-log FILE       write every MIDI message in and out (- for stdout)\n"
            "  --seconds N           quit after N seconds\n"
            "  --screenshot FILE     on quit, save the screen (and panel) as a PNG\n"
@@ -514,6 +519,7 @@ int render(HostPlatform& platform, Tracker* tracker, uint8_t mode, const char* p
 struct AudioOutput
 {
     HostAudio* audio;
+    HostTestInput* testInput; // --audio-in: instead of audio's input; else 0
     Tracker* tracker;
     HostPlatform* platform;
     int latencyMs;
@@ -529,13 +535,59 @@ struct AudioOutput
 // The counters have one writer (the pass); the main loop only reads them
 // for YIPHOP_TIMING, so a stale value costs nothing.
 
+// Before a block is rendered: when it will be heard (HostMidi.h).
+static void beginMidiBlock(HostPlatform& platform, uint64_t heardUs, uint32_t latencyUs)
+{
+    platform.getHostTimer().beginBlock();
+    platform.getHostMidi().beginBlock(heardUs, latencyUs);
+}
+
+// Opens and closes the recorder's input as the Tracker asks for it
+// (HostCodec::setInputActive). One try per time it asks, so a missing input
+// does not retry (and report) on every pass. audio is 0 without sound.
+static void followInput(AudioOutput& pass)
+{
+    bool wantInput = pass.platform->getHostCodec().isInputActive();
+    if (wantInput && !pass.inputWanted)
+    {
+        if (pass.testInput != 0)
+        {
+            pass.testInput->start();
+            pass.inputOpen = true;
+        }
+        else
+            pass.inputOpen = pass.audio != 0 && pass.audio->openInput();
+    }
+    else if (!wantInput && pass.inputWanted)
+    {
+        if (pass.testInput == 0 && pass.audio != 0)
+            pass.audio->closeInput();
+        pass.inputOpen = false;
+        pass.tracker->updateInputAudioBuffers(0, AUDIO_BLOCK_SAMPLES);
+    }
+    pass.inputWanted = wantInput;
+}
+
+// The input for the block about to be rendered.
+static void feedInput(AudioOutput& pass)
+{
+    static int16_t inputFrames[AUDIO_BLOCK_SAMPLES * 2];
+    if (!pass.inputOpen)
+        return;
+    bool got = true;
+    if (pass.testInput != 0)
+        pass.testInput->read(inputFrames, AUDIO_BLOCK_SAMPLES);
+    else
+        got = pass.audio->readInput(inputFrames, AUDIO_BLOCK_SAMPLES);
+    pass.tracker->updateInputAudioBuffers(got ? inputFrames : 0, AUDIO_BLOCK_SAMPLES);
+}
+
 static void runAudioPass(void* context)
 {
     AudioOutput& pass = *(AudioOutput*)context;
     static int16_t left[AUDIO_BLOCK_SAMPLES];
     static int16_t right[AUDIO_BLOCK_SAMPLES];
     static int16_t interleaved[AUDIO_BLOCK_SAMPLES * 2];
-    static int16_t inputFrames[AUDIO_BLOCK_SAMPLES * 2];
     HostAudio* audio = pass.audio;
     Tracker* tracker = pass.tracker;
 
@@ -546,6 +598,7 @@ static void runAudioPass(void* context)
     {
         pass.latencyMs = audioLatencyValues[latencyIndex];
         audio->setLatency(pass.latencyMs);
+        pass.platform->getHostMidi().resetBlocks();
         pass.skipDry = true;
         yiphopLog("audio: latency %d ms (Config)", pass.latencyMs);
     }
@@ -556,19 +609,7 @@ static void runAudioPass(void* context)
         codec.setVolumeTarget(mtConfig.general.volumeTarget);
     int32_t gain = codec.outputGain();
 
-    // Input only while the recorder listens (HostCodec::setInputActive).
-    // One try per time the recorder asks, so a missing input does
-    // not retry (and report) on every pass.
-    bool wantInput = pass.platform->getHostCodec().isInputActive();
-    if (wantInput && !pass.inputWanted)
-        pass.inputOpen = audio->openInput();
-    else if (!wantInput && pass.inputWanted)
-    {
-        audio->closeInput();
-        pass.inputOpen = false;
-        tracker->updateInputAudioBuffers(0, AUDIO_BLOCK_SAMPLES);
-    }
-    pass.inputWanted = wantInput;
+    followInput(pass);
 
     int room = audio->room();
     // An empty queue: the output ran dry since the last pass (a dropout;
@@ -579,12 +620,15 @@ static void runAudioPass(void* context)
         pass.dry = pass.dry + 1;
     for (; room >= AUDIO_BLOCK_SAMPLES; room -= AUDIO_BLOCK_SAMPLES)
     {
-        if (pass.inputOpen)
-        {
-            bool got = audio->readInput(inputFrames, AUDIO_BLOCK_SAMPLES);
-            tracker->updateInputAudioBuffers(got ? inputFrames : 0, AUDIO_BLOCK_SAMPLES);
-        }
+        feedInput(pass);
+        // Heard once what is queued before it has played.
+        int64_t queued = (int64_t)kSampleRate * pass.latencyMs / 1000 - room;
+        beginMidiBlock(*pass.platform,
+                       pass.platform->getHostTimer().nowUs() +
+                         (queued > 0 ? (uint64_t)queued * 1000000 / kSampleRate : 0),
+                       (uint32_t)pass.latencyMs * 1000);
         tracker->updateAudioBuffers(left, right, AUDIO_BLOCK_SAMPLES);
+        pass.platform->getHostMidi().endBlock();
         if (gain == 65536)
         {
             for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
@@ -624,6 +668,26 @@ class RendererFrameTarget : public HostFrameTarget
     Ft812Renderer& renderer;
 };
 
+// Saves the screen as a PNG; with a panel (a window shows it), that too.
+static bool saveScreenshot(HostDisplayDriver& display, HostPanel* panel, const char* path)
+{
+    const uint32_t* pixels = display.renderFrame();
+    int cols = Ft812Renderer::kWidth, rows = Ft812Renderer::kHeight;
+    if (panel != 0)
+    {
+        panel->draw(display.getRenderer());
+        cols += HostPanel::kExtraCols;
+        rows += HostPanel::kExtraRows;
+    }
+    if (!writePng(path, pixels, cols, rows, display.getRenderer().frameWidth(),
+                  display.getRenderer().swapsRedBlue()))
+    {
+        yiphopLog("yiphop: cannot write %s\n", path);
+        return false;
+    }
+    return true;
+}
+
 int main(int argc, char** argv)
 {
     hostFlushDenormals();
@@ -637,10 +701,13 @@ int main(int argc, char** argv)
     const char* configPath = 0;
     const char* keysPath = 0;
     const char* inputScript = 0;
+    const char* audioIn = 0;
     const char* midiLog = 0;
     const char* midiName = 0; // --midi; else the settings file's
     const char* midiPort = 0; // --midi-port; likewise
     const char* stressProject = 0;
+    const char* midiProject = 0;
+    const char* testProject = 0;
     bool fixedQuiet = false;
     bool virtualTime = false;
     const char* videoName = hostWindowBackends[0].name;
@@ -702,6 +769,16 @@ int main(int argc, char** argv)
         {
             stressProject = argv[++i];
         }
+        // Undocumented in --help: the MIDI test project (docs/MIDI.md).
+        else if (strcmp(argv[i], "--make-midi-project") == 0 && i + 1 < argc)
+        {
+            midiProject = argv[++i];
+        }
+        // Undocumented in --help: the test project (docs/TESTING.md).
+        else if (strcmp(argv[i], "--make-test-project") == 0 && i + 1 < argc)
+        {
+            testProject = argv[++i];
+        }
         else if (strcmp(argv[i], "--prjdbgfixvol") == 0)
         {
             fixedQuiet = true;
@@ -720,6 +797,10 @@ int main(int argc, char** argv)
         else if (strcmp(argv[i], "--input-script") == 0 && i + 1 < argc)
         {
             inputScript = argv[++i];
+        }
+        else if (strcmp(argv[i], "--audio-in") == 0 && i + 1 < argc)
+        {
+            audioIn = argv[++i];
         }
         else if (strcmp(argv[i], "--midi") == 0 && i + 1 < argc)
         {
@@ -826,32 +907,6 @@ int main(int argc, char** argv)
         fprintf(stderr, "yiphop: cannot write the MIDI log %s\n", midiLog);
         return 1;
     }
-    if (midiName == 0)
-        midiName = platform.getHostConfigManager().midiBackend().c_str();
-    if (midiPort == 0 && !platform.getHostConfigManager().midiPort().empty())
-        midiPort = platform.getHostConfigManager().midiPort().c_str();
-    const HostMidiBackendEntry* midiEntry = findHostBackend(hostMidiBackends, midiName);
-    if (midiEntry == 0)
-    {
-        fprintf(stderr, "yiphop: no MIDI backend \"%s\" (have: %s)\n", midiName,
-                backendList(hostMidiBackends).c_str());
-        return 1;
-    }
-    // Opened here, closed after the main loop (never deleted: process exit
-    // frees it, and an early return must not leave its thread running
-    // against freed memory).
-    static HostMidiBackend* midi = 0;
-    if (midiEntry->create != 0)
-    {
-        midi = midiEntry->create(midiPort);
-        if (midi == 0)
-        {
-            fprintf(stderr, "yiphop: cannot open MIDI (%s)\n", midiName);
-            return 1;
-        }
-        platform.getHostMidi().setBackend(midi);
-    }
-
     // The log and crash reports for testers (Logs/ in the data folder).
     if (getenv("YIPHOP_LOG") == 0 || strcmp(getenv("YIPHOP_LOG"), "0") != 0)
         yiphopLogOpen(dataDir.c_str());
@@ -878,6 +933,9 @@ int main(int argc, char** argv)
         yiphopLog("video: %s, audio: %s", video->name, sound->name);
         hostCrashInstall(about);
     }
+    if (!HostMidiDevices::start(platform.getHostMidi(), platform.getHostConfigManager(), midiName,
+                                midiPort))
+        return 1;
     if (getenv("YIPHOP_CRASH_TEST") != 0)
     {
         yiphopLog("yiphop: YIPHOP_CRASH_TEST: crashing on purpose");
@@ -913,7 +971,7 @@ int main(int argc, char** argv)
     mtConfig.general.volumeTarget = 255;
     tracker->init(&platform);
 
-    if (stressProject != 0)
+    if (stressProject != 0 || midiProject != 0 || testProject != 0)
     {
         // Let start-up settle (the file manager opens the workspace), then write.
         for (int ms = 0; ms < 3000 || newFileManager.getStatus() != fmIdle; ms++)
@@ -924,8 +982,24 @@ int main(int argc, char** argv)
             if (ms > 60000)
                 break;
         }
-        bool ok = newFileManager.writeStressProject(stressProject);
-        fprintf(stderr, "%s\n", ok ? "stress project written" : "stress project failed (see the log)");
+        bool ok = true;
+        if (stressProject != 0)
+        {
+            ok = newFileManager.writeStressProject(stressProject);
+            fprintf(stderr, "%s\n", ok ? "stress project written" : "stress project failed (see the log)");
+        }
+        if (midiProject != 0)
+        {
+            bool written = newFileManager.writeMidiProject(midiProject);
+            fprintf(stderr, "%s\n", written ? "MIDI project written" : "MIDI project failed (see the log)");
+            ok = ok && written;
+        }
+        if (testProject != 0)
+        {
+            bool written = newFileManager.writeTestProject(testProject);
+            fprintf(stderr, "%s\n", written ? "test project written" : "test project failed (see the log)");
+            ok = ok && written;
+        }
         return ok ? 0 : 1;
     }
     platform.getHostCodec().setFixedQuiet(fixedQuiet);
@@ -986,6 +1060,11 @@ int main(int argc, char** argv)
     HostScript script(platform, input);
     if (inputScript != 0 && !script.load(inputScript))
         return 1;
+    std::vector<std::string> screenshotFiles;
+    bool scriptFailed = false; // a screenshot of the script's not written
+    HostTestInput testInput;
+    if (audioIn != 0 && !testInput.load(audioIn))
+        return 1;
     uint32_t presentedFrame = (uint32_t)-1;
     bool quit = false;
     bool panelDrawn = false;
@@ -994,8 +1073,10 @@ int main(int argc, char** argv)
     // room for (HostAudioThread.h), or the main loop does with virtual time
     // or YIPHOP_AUDIO_THREAD=0. Without sound the main loop renders blocks
     // at the sample rate's pace by the clock, and throws them away.
+    platform.getHostMidi().startOutput();
     AudioOutput audioPass;
     audioPass.audio = audio;
+    audioPass.testInput = audioIn != 0 ? &testInput : 0;
     audioPass.tracker = tracker;
     audioPass.platform = &platform;
     audioPass.latencyMs = audioLatencyMs;
@@ -1061,12 +1142,20 @@ int main(int argc, char** argv)
                 {
                     yiphopLog("yiphop: cannot open project \"%s\"\n", projectBuf);
                     HostAudioThread::stop();
+                    platform.getHostMidi().stopOutput();
                     return 1;
                 }
             }
         }
         if (inputScript != 0 && !script.update(timer->millis() - startMs))
             quit = true;
+        script.takeScreenshots(screenshotFiles);
+        for (size_t i = 0; i < screenshotFiles.size(); i++)
+        {
+            if (!saveScreenshot(platform.getHostDisplay(), window != 0 && showPanel ? &panel : 0,
+                                screenshotFiles[i].c_str()))
+                scriptFailed = true;
+        }
         platform.update();
         tracker->update();
         timing.mark(LoopTiming::kTracker);
@@ -1106,9 +1195,19 @@ int main(int argc, char** argv)
               (uint64_t)(timer->millis() - startMs) * kSampleRate / 1000 / AUDIO_BLOCK_SAMPLES;
             static int16_t left[AUDIO_BLOCK_SAMPLES];
             static int16_t right[AUDIO_BLOCK_SAMPLES];
+            // Heard by nobody, but MIDI keeps their time: a latency covers
+            // a slow pass of this loop, as a sound output's would.
+            uint32_t latencyUs = virtualTime ? 0 : 40000;
+            followInput(audioPass);
             while (blocksDone < blocksDue)
             {
+                beginMidiBlock(platform,
+                               (uint64_t)startMs * 1000 + latencyUs +
+                                 blocksDone * AUDIO_BLOCK_SAMPLES * 1000000 / kSampleRate,
+                               latencyUs);
+                feedInput(audioPass);
                 tracker->updateAudioBuffers(left, right, AUDIO_BLOCK_SAMPLES);
+                platform.getHostMidi().endBlock();
                 blocksDone++;
                 timing.blocks++;
             }
@@ -1199,30 +1298,15 @@ int main(int argc, char** argv)
         timing.report();
     }
     HostAudioThread::stop();
-    platform.getHostMidi().setBackend(0);
-    if (midi != 0)
-        midi->close();
+    HostMidiDevices::stop();
     platform.getHostCodec().attachOutput(0);
     delete audio;
     // The screenshot shows the screen at quit, before saving can change it.
     if (screenshot != 0)
     {
         HostDisplayDriver& display = platform.getHostDisplay();
-        const uint32_t* pixels = display.renderFrame();
-        // With a window, the screenshot shows what the window shows.
-        int cols = Ft812Renderer::kWidth, rows = Ft812Renderer::kHeight;
-        if (window != 0 && showPanel)
-        {
-            panel.draw(display.getRenderer());
-            cols += HostPanel::kExtraCols;
-            rows += HostPanel::kExtraRows;
-        }
-        if (!writePng(screenshot, pixels, cols, rows, display.getRenderer().frameWidth(),
-                      display.getRenderer().swapsRedBlue()))
-        {
-            yiphopLog("yiphop: cannot write %s\n", screenshot);
+        if (!saveScreenshot(display, window != 0 && showPanel ? &panel : 0, screenshot))
             return 1;
-        }
         if (display.getRenderer().unknownWords() != 0)
             yiphopLog("yiphop: %u display list words not understood\n",
                     display.getRenderer().unknownWords());
@@ -1242,5 +1326,5 @@ int main(int argc, char** argv)
     if (window != 0)
         window->setFrameTarget(0);
     delete window;
-    return 0;
+    return scriptFailed ? 1 : 0;
 }

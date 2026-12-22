@@ -12,12 +12,13 @@
 # One binary per platform: --video and --audio choose the backends at run
 # time (yiphop --help lists the ones built in); --headless is --video none.
 #
+#   make test                   every test suite (tests/all.sh); SUITES="midi keys" for some
 #   make check                  reference renders and screenshots; generated files current (desktop)
 #   make generate               regenerate OemData.cpp and the swap tables (python3, clang)
 #   make clean                  remove the builds (keeps build/scratch)
 #
 # Each target builds build/<target>/yiphop and the tools in src/tools
-# (replay_frames, compare_wav, ump_check). OPT=... sets the optimisation flags.
+# (replay_frames, compare_wav, ump_check, level_check, test_files). OPT=... sets the optimisation flags.
 #
 # Every .cpp and .c under src/core and src/platforms/posix is part of
 # yiphop: a new source file there needs no change here. Objects go in
@@ -184,18 +185,20 @@ WOBJS = $(call objs,$(WSRCS))
 REPLAY_FRAMES_OBJS = $(call objs,src/tools/replay_frames.cpp src/platforms/common/Ft812Renderer.cpp src/platforms/common/PngWriter.cpp)
 COMPARE_WAV_OBJS = $(call objs,src/tools/compare_wav.cpp)
 UMP_CHECK_OBJS = $(call objs,src/tools/ump_check.cpp src/platforms/posix/HostUmp.cpp)
-ALL_OBJS = $(YIPHOP_OBJS) $(WOBJS) $(call objs,src/tools/replay_frames.cpp src/tools/compare_wav.cpp src/tools/ump_check.cpp)
+TEST_FILES_OBJS = $(call objs,src/tools/test_files.cpp)
+LEVEL_CHECK_OBJS = $(call objs,src/tools/level_check.cpp src/core/libs/Audio/utility/sqrt_integer.c)
+ALL_OBJS = $(YIPHOP_OBJS) $(WOBJS) $(call objs,src/tools/replay_frames.cpp src/tools/compare_wav.cpp src/tools/ump_check.cpp src/tools/level_check.cpp src/tools/test_files.cpp)
 
-.PHONY: all $(TARGETS) check generate clean FORCE
+.PHONY: all $(TARGETS) check test generate clean FORCE
 
-all: $(B)/yiphop $(B)/replay_frames $(B)/compare_wav $(B)/ump_check
+all: $(B)/yiphop $(B)/replay_frames $(B)/compare_wav $(B)/ump_check $(B)/level_check $(B)/test_files
 	@echo "built $(B)/yiphop"
 	@$(if $(NOTE),echo "$(NOTE)",:)
 
 $(TARGETS): all
 
 ifeq ($(TARGET),)
-$(B)/yiphop $(B)/replay_frames $(B)/compare_wav $(B)/ump_check:
+$(B)/yiphop $(B)/replay_frames $(B)/compare_wav $(B)/ump_check $(B)/level_check $(B)/test_files:
 	@echo "no target for $(uname_s): name one (the top of GNUmakefile lists them)"; exit 1
 endif
 
@@ -227,6 +230,12 @@ $(B)/compare_wav: $(COMPARE_WAV_OBJS)
 $(B)/ump_check: $(UMP_CHECK_OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $(UMP_CHECK_OBJS)
 
+$(B)/test_files: $(TEST_FILES_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $(TEST_FILES_OBJS)
+
+$(B)/level_check: $(LEVEL_CHECK_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $(LEVEL_CHECK_OBJS)
+
 # Compiled to an object first: MIPSpro writes its template notes
 # (ii_files/) beside the object, so they land in build/host/.
 build/host/generate_oem_data: src/tools/generate_oem_data.cpp
@@ -234,15 +243,14 @@ build/host/generate_oem_data: src/tools/generate_oem_data.cpp
 	$(HOST_CXX) -c -o build/host/generate_oem_data.o src/tools/generate_oem_data.cpp
 	$(HOST_CXX) -o $@ build/host/generate_oem_data.o
 
-# The swap-table check needs python3 and clang++ (the Mac); without them
-# it is skipped with a note, like the renders without the test projects.
-check: build/host/generate_oem_data
-	@if command -v python3 >/dev/null 2>&1 && command -v clang++ >/dev/null 2>&1; then \
-	    tools/genswap.py --check; \
-	else echo "swap tables not checked: needs python3 and clang++"; fi
-	@build/host/generate_oem_data --check
+check: build/host/generate_oem_data $(B)/level_check
+	@TARGET=$(TARGET) tests/generated.sh
 	@tests/references.sh check
 	@tests/screenshots.sh check
+
+# SUITES and SERIAL: see tests/all.sh.
+test: all build/host/generate_oem_data
+	@TARGET=$(TARGET) SUITES="$(SUITES)" SERIAL="$(SERIAL)" tests/all.sh
 
 generate: build/host/generate_oem_data
 	@build/host/generate_oem_data

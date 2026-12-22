@@ -48,7 +48,7 @@ class HostKeyMap
     int lookup(int key, int modifiers) const;
 
     // The label of a target's first key, as the key panel prints it
-    // ("Alt M", "Space", "q"); "" when it has none.
+    // ("Alt M", on the Mac "Option M"; "Space", "q"); "" when it has none.
     std::string label(int target) const;
 
     // "alt+m" -> key and modifiers; false if not a key name.

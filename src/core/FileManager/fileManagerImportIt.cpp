@@ -9,6 +9,7 @@
 
 #include "fileManager.h"
 #include "fileTransfer.h"
+#include "ByteSwap.h"
 #include "log.h"
 
 #include <cstring>
@@ -561,6 +562,7 @@ void cFileManager::importItFile_LoadSamples()
                       bytesToRead,                                         // memo
                       SmpPoint + (instr->sample.length * 2 - totalToRead), // offset
                       fileWholeOnce);
+                    swapSamples16(tempPtr, bytesToRead); // to host order
 
                     totalToRead -= bytesToRead;
                     tempPtr += bytesToRead;
@@ -1067,7 +1069,7 @@ void cFileManager::importItFile_WriteWaves()
     {
         if (saveLength > 2048)
         {
-            fileSystem->writeFile(waveSrcPtr, 2048, wavfile);
+            writeSamples16(fileSystem, waveSrcPtr, 2048, wavfile);
 
             waveSrcPtr += 1024;
             saveLength -= 2048;
@@ -1076,7 +1078,7 @@ void cFileManager::importItFile_WriteWaves()
         {
             waveWriteFlag = 0;
 
-            fileSystem->writeFile(waveSrcPtr, saveLength, wavfile);
+            writeSamples16(fileSystem, waveSrcPtr, saveLength, wavfile);
 
             saveLength = 0;
 

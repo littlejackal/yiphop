@@ -55,9 +55,12 @@
 #include <inttypes.h>
 #include <string.h>
 
-// Number of leading zero bits; x must not be 0.
+// Number of leading zero bits; 32 for 0, as the Tracker's CLZ instruction
+// (__builtin_clz(0) is undefined, and the loop below would never end).
 inline int yiphopClz32(uint32_t x)
 {
+    if (x == 0)
+        return 32;
 #if defined(__GNUC__)
     return __builtin_clz(x);
 #else

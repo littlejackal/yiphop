@@ -42,6 +42,7 @@ bool HostScript::load(const char* path)
     char line[256];
     int lineNo = 0;
     bool ok = true;
+    unsigned long lastMs = 0;
     while (fgets(line, sizeof(line), f) != NULL)
     {
         lineNo++;
@@ -51,9 +52,14 @@ bool HostScript::load(const char* path)
         unsigned long ms;
         char verb[32], what[32];
         int value = 0;
-        int n = sscanf(line, "%lu %31s %31s %d", &ms, verb, what, &value);
+        const char* start = line + strspn(line, " \t");
+        bool relative = *start == '+';
+        int n = sscanf(relative ? start + 1 : start, "%lu %31s %31s %d", &ms, verb, what, &value);
         if (n <= 0)
             continue; // blank
+        if (relative)
+            ms += lastMs;
+        lastMs = ms;
         Action a;
         a.ms = (uint32_t)ms;
         a.pad = false;
@@ -62,6 +68,15 @@ bool HostScript::load(const char* path)
         if (n >= 2 && strcmp(verb, "quit") == 0)
         {
             a.kind = kQuit;
+            actions.push_back(a);
+            continue;
+        }
+        char file[256];
+        if (n >= 3 && strcmp(verb, "screenshot") == 0 && sscanf(start, "%*s %*s %255s", file) == 1)
+        {
+            a.kind = kScreenshot;
+            a.file = files.size();
+            files.push_back(file);
             actions.push_back(a);
             continue;
         }
@@ -184,11 +199,20 @@ bool HostScript::update(uint32_t elapsedMs)
             case kMidi:
                 platform.getHostMidi().inject(&midiBytes[a.midiFirst], (size_t)a.value);
                 break;
+            case kScreenshot:
+                screenshotsDue.push_back(files[a.file]);
+                break;
             case kQuit:
                 return false;
         }
     }
     return true;
+}
+
+void HostScript::takeScreenshots(std::vector<std::string>& out)
+{
+    out.clear();
+    out.swap(screenshotsDue);
 }
 
 void HostScript::sendKey(int key, bool down)

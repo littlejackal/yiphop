@@ -5,6 +5,11 @@
 
 #include "interruptsControl.h"
 
+#ifdef __APPLE__
+#include <mach/mach.h>
+#include <mach/mach_time.h>
+#include <mach/thread_policy.h>
+#endif
 #include <pthread.h>
 #include <sched.h>
 #include <stdio.h>
@@ -95,25 +100,12 @@ void warnGuard(const char* what)
     }
 }
 
-// Above the main thread, if the system lets an ordinary user ask for it
-// (IRIX real-time priorities need privileges; then it stays as it is).
-void raisePriority()
-{
-    struct sched_param param;
-    int lo = sched_get_priority_min(SCHED_RR);
-    int hi = sched_get_priority_max(SCHED_RR);
-    if (lo < 0 || hi < lo)
-        return;
-    param.sched_priority = lo + (hi - lo) / 2;
-    int err = pthread_setschedparam(pthread_self(), SCHED_RR, &param);
-    if (debug)
-        yiphopLog("yiphop: audio thread priority %s\n", err == 0 ? "raised" : "unchanged");
-}
-
 void* run(void*)
 {
     hostFlushDenormals();
-    raisePriority();
+    bool raised = HostAudioThread::raisePriority();
+    if (debug)
+        yiphopLog("yiphop: audio thread priority %s\n", raised ? "raised" : "unchanged");
     for (;;)
     {
         pthread_mutex_lock(&audioLock);
@@ -162,6 +154,37 @@ void HostAudioThread::stop()
     threaded = false;
     allowDepth = 0;
     guardTookLock = false;
+}
+
+// IRIX real-time priorities need privileges; then it stays as it is.
+bool HostAudioThread::raisePriority()
+{
+    struct sched_param param;
+    int lo = sched_get_priority_min(SCHED_RR);
+    int hi = sched_get_priority_max(SCHED_RR);
+    if (lo < 0 || hi < lo)
+        return false;
+    param.sched_priority = lo + (hi - lo) / 2;
+    return pthread_setschedparam(pthread_self(), SCHED_RR, &param) == 0;
+}
+
+bool HostAudioThread::wakeOnTime()
+{
+#ifdef __APPLE__
+    mach_timebase_info_data_t base;
+    mach_timebase_info(&base);
+    double ticksPerMs = 1e6 * base.denom / base.numer;
+    thread_time_constraint_policy_data_t policy;
+    policy.period = 0; // not periodic
+    policy.computation = (uint32_t)(0.5 * ticksPerMs);
+    policy.constraint = (uint32_t)(1.0 * ticksPerMs);
+    policy.preemptible = 1;
+    if (thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY,
+                          (thread_policy_t)&policy,
+                          THREAD_TIME_CONSTRAINT_POLICY_COUNT) == KERN_SUCCESS)
+        return true;
+#endif
+    return raisePriority();
 }
 
 bool HostAudioThread::running()

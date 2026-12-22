@@ -27,6 +27,10 @@ const uint16_t POP_TIME = 200; // czas po jakim nie ma pykniecia przy zmianie z 
 const uint32_t PLAY_REFRESH_US = 5000;
 #include <cr_section_macros.h>
 
+// How often the waveform is redrawn while recording. The Tracker starts at
+// 100 ms and waits 50 ms longer after every redraw, which looks jerky.
+static const uint32_t recordingWaveformMs = 40;
+
 __NOINIT(EXTERNAL_RAM) strTrackerSpectrum cSampleRecorder::spectrum[SAMPLE_CHANNELS];
 
 cSampleRecorder sampleRecorder;
@@ -146,8 +150,6 @@ void cSampleRecorder::update()
             GP.processSpectrum(&spectrumParams[channel], &zoom, &spectrum[channel]);
             display.refreshControl(spectrumControl[channel]);
         }
-        if (recordInProgressFlag)
-            spectrumTimerConstrains += 50;
         refreshSpectrum = 0;
     }
     if (refreshSpectrumValue)
@@ -167,7 +169,7 @@ void cSampleRecorder::update()
     if (recordInProgressFlag)
     {
         showRecTimeValue();
-        if (refreshSpectrumTimer > spectrumTimerConstrains)
+        if (refreshSpectrumTimer >= recordingWaveformMs)
         {
             refreshSpectrumTimer = 0;
             refreshSpectrum = 1;
@@ -1496,7 +1498,6 @@ static void functActionRecord()
     recorder.record();
 
     GP.spectrumResetZoom(0, 0, &SR->zoom);
-    SR->spectrumTimerConstrains = 100;
 
     for (int channel = 0; channel < SAMPLE_CHANNELS; channel++)
     {

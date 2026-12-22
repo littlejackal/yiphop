@@ -27,7 +27,7 @@ const uint8_t CORE_BETA = 255; // beta version; 255 == official release
 #define YIPHOP_VER_MINOR 1
 #endif
 #ifndef YIPHOP_VER_PATCH
-#define YIPHOP_VER_PATCH 0
+#define YIPHOP_VER_PATCH 1
 #endif
 #ifndef YIPHOP_VER_BETA
 #define YIPHOP_VER_BETA 255

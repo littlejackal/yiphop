@@ -1,0 +1,17 @@
+# Performance mode while the song plays.
+7000 tap button 9          # Perform
++300 tap button 23          # Play
++300 tap button 0          # f1
++300 tap pad 24
++700 screenshot performance-fx.png
++300 tap pad 25
++150 encoder 1
++150 encoder 1
++150 encoder 1
++700 screenshot performance-changed.png
++300 press button 29        # hold Shift
++700 screenshot performance-shift.png
++300 tap button 1          # f2
++700 screenshot performance-muted.png
++300 release button 29
++300 quit

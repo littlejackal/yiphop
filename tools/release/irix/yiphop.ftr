@@ -1,0 +1,19 @@
+#
+# yiphop's icon and what the IRIX Interactive Desktop does with it. The tag
+# ("YIPH") is set on the program by tools/release-irix.sh.
+#
+TYPE YiphopExecutable
+    MATCH	tag == 0x59495048;
+    LEGEND	yiphop music tracker
+    SUPERTYPE	GenericWindowedExecutable
+    CMD OPEN	$LEADER
+    CMD ALTOPEN	launch -c $LEADER
+    ICON	{
+		if (opened) {
+			include("../iconlib/generic.exec.open.fti");
+			include("iconlib/yiphop.fti");
+		} else {
+			include("../iconlib/generic.exec.closed.fti");
+			include("iconlib/yiphop.fti");
+		}
+    }

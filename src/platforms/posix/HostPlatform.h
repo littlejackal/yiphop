@@ -39,12 +39,31 @@ class HostTimer : public Timer
     void setVirtual(bool enable);
     void advanceUs(uint64_t us);
     virtual void holdTime(bool hold);
+    bool isVirtual() const { return virtualTime; }
+
+    // This clock in 64 bits; reading it does not move virtual time.
+    uint64_t nowUs() const;
+    // To and from hostClockUs(). With virtual time, "from" is now.
+    uint64_t fromHostClock(uint64_t us) const;
+    uint64_t toHostClock(uint64_t us) const { return us + startUs; }
+
+    // MIDI clock ticks go to midi, with their place in the audio block
+    // being rendered. The Tracker reads micros() at the start of a block
+    // (beginBlock() just before) and again just before it schedules a tick.
+    void setMidi(HostUartMidi* midi);
+    void beginBlock();
+    virtual void scheduleMidiClockUs(uint32_t delayUs, void (*callback)());
+    virtual void cancelMidiClock();
 
   private:
     uint64_t startUs;
     bool virtualTime;
     uint64_t virtualUs;
     int holdDepth;
+    HostUartMidi* midi;
+    bool blockStartWanted;
+    uint32_t blockStartUs; // the first micros() of the block
+    uint32_t lastMicros;   // the last one
 };
 
 // Buttons or pads, driven by the window's input mapping (HostInput). Like
@@ -256,10 +275,16 @@ class HostConfigManager : public ConfigManager
     // Projects, Samples, Exports and MOD; otherwise all to "".
     void init(const std::string& path, bool homeFolders);
     const std::string& folder(int which) const { return folders[which]; }
-    // The MIDI backend and its ports (midiHost.backend, midiHost.port;
-    // --midi and --midi-port override them). Default "none" and "".
+    // The MIDI backend and its ports (midiHost.backend; midiHost.net for the
+    // backend "net", midiHost.port for the others; --midi and --midi-port
+    // override them). Default "none" and "". Setting one writes the file.
     const std::string& midiBackend() const { return midiBackendSetting; }
-    const std::string& midiPort() const { return midiPortSetting; }
+    const std::string& midiPort(const std::string& backend) const
+    {
+        return backend == "net" ? midiNetSetting : midiPortSetting;
+    }
+    void setMidiBackend(const std::string& backend);
+    void setMidiPort(const std::string& backend, const std::string& port);
     const std::string& path() const { return textPath; }
 
   private:
@@ -268,6 +293,7 @@ class HostConfigManager : public ConfigManager
     bool homeFolders;
     std::string midiBackendSetting;
     std::string midiPortSetting;
+    std::string midiNetSetting;
     void setDefaultFolders();
     uint8_t memory[kSize];
     void writeText();

@@ -1,6 +1,21 @@
 #include "HostMidi.h"
+#include "AudioStream.h"
+#include "HostPlatform.h"
 
+#include <math.h>
 #include <string.h>
+
+namespace
+{
+// How the block times are smoothed: each block is expected one block after
+// the last, and moves this share of the way to what the output says. The
+// output's queue empties in steps and is looked at about every millisecond,
+// so single readings are off by milliseconds; this averages over about 64
+// blocks (0.2 s). A larger jump (a dropout, a stall) is followed at once.
+const double kBlockUs = AUDIO_BLOCK_SAMPLES * 1e6 / 44100;
+const double kSmooth = 1.0 / 64;
+const double kJumpUs = 25000;
+} // namespace
 
 namespace
 {
@@ -135,7 +150,8 @@ void HostMidiParser::dispatch(const UartMidi::MidiReceiveActions& actions)
 }
 
 HostUartMidi::HostUartMidi()
-    : backend(0), timer(0), log(0), inNext(0)
+    : backend(0), timer(0), inBlock(false), blocksKnown(false), blockHeardUs(0),
+      blockLatencyUs(0), tickOffsetUs(0), log(0)
 {
     memset(&actions, 0, sizeof(actions));
 }
@@ -143,11 +159,61 @@ HostUartMidi::HostUartMidi()
 void HostUartMidi::setBackend(HostMidiBackend* b)
 {
     backend = b;
+    in.clear();
+    logIn.clear();
+    parser.reset();
 }
 
-void HostUartMidi::setTimer(Timer* t)
+void HostUartMidi::setTimer(HostTimer* t)
 {
     timer = t;
+}
+
+void HostUartMidi::startOutput()
+{
+    if (timer != 0 && !timer->isVirtual() && (backend != 0 || log != 0))
+        scheduler.start(this);
+}
+
+void HostUartMidi::stopOutput()
+{
+    scheduler.stop();
+}
+
+void HostUartMidi::beginBlock(uint64_t heardUs, uint32_t latencyUs)
+{
+    double next = blockHeardUs + kBlockUs;
+    double off = (double)heardUs - next;
+    if (!blocksKnown || fabs(off) > kJumpUs)
+        blockHeardUs = (double)heardUs;
+    else
+        blockHeardUs = next + off * kSmooth;
+    blocksKnown = true;
+    blockLatencyUs = latencyUs;
+    inBlock = true;
+}
+
+void HostUartMidi::endBlock()
+{
+    inBlock = false;
+}
+
+void HostUartMidi::resetBlocks()
+{
+    blocksKnown = false;
+}
+
+void HostUartMidi::clockTick(uint32_t offsetUs, void (*callback)())
+{
+    tickOffsetUs = offsetUs;
+    if (callback != 0)
+        callback();
+    tickOffsetUs = 0;
+}
+
+void HostUartMidi::cancelClock()
+{
+    scheduler.cancelClock();
 }
 
 bool HostUartMidi::openLog(const char* path)
@@ -161,38 +227,52 @@ bool HostUartMidi::openLog(const char* path)
 
 void HostUartMidi::inject(const uint8_t* bytes, size_t count)
 {
-    injected.insert(injected.end(), bytes, bytes + count);
+    for (size_t i = 0; i < count; i++)
+    {
+        HostMidiByte b;
+        b.us = timer->nowUs();
+        b.byte = bytes[i];
+        in.push_back(b);
+    }
+}
+
+// Whether the block being rendered takes a byte already.
+bool HostUartMidi::due(const HostMidiByte& b) const
+{
+    if (!inBlock || timer->isVirtual())
+        return true;
+    return (double)b.us <= blockHeardUs - blockLatencyUs;
 }
 
 bool HostUartMidi::isReadAvailable()
 {
-    if (inNext == in.size())
-    {
-        in.clear();
-        inNext = 0;
-    }
     if (backend != 0)
-        backend->receive(in);
-    if (!injected.empty())
     {
-        in.insert(in.end(), injected.begin(), injected.end());
-        injected.clear();
+        arrived.clear();
+        backend->receive(arrived);
+        for (size_t i = 0; i < arrived.size(); i++)
+        {
+            arrived[i].us = timer->fromHostClock(arrived[i].us);
+            in.push_back(arrived[i]);
+        }
     }
-    return inNext < in.size();
+    return !in.empty() && due(in.front());
 }
 
 // Like the Tracker's MIDI library: reads bytes until one message is
 // complete or none are left.
 void HostUartMidi::read()
 {
-    while (inNext < in.size())
+    while (!in.empty() && due(in.front()))
     {
-        uint8_t byte = in[inNext++];
+        uint8_t byte = in.front().byte;
+        uint64_t us = in.front().us;
+        in.pop_front();
         if (log != 0)
         {
             if (byte >= 0xF8)
             {
-                logLine("in", &byte, 1);
+                logLine(us, "in", &byte, 1);
             }
             else
             {
@@ -205,7 +285,7 @@ void HostUartMidi::read()
         {
             if (log != 0 && byte < 0xF8)
             {
-                logLine("in", &logIn[0], logIn.size());
+                logLine(us, "in", &logIn[0], logIn.size());
                 logIn.clear();
             }
             return;
@@ -213,21 +293,46 @@ void HostUartMidi::read()
     }
 }
 
-void HostUartMidi::logLine(const char* way, const uint8_t* bytes, size_t count)
+// One fputs per line: lines come from the scheduler's thread too.
+void HostUartMidi::logLine(uint64_t us, const char* way, const uint8_t* bytes, size_t count)
 {
-    fprintf(log, "%lu %s", timer != 0 ? (unsigned long)timer->millis() : 0UL, way);
-    for (size_t i = 0; i < count; i++)
-        fprintf(log, " %02X", bytes[i]);
-    fprintf(log, "\n");
+    char line[64];
+    int n = snprintf(line, sizeof(line), "%lu.%03u %s", (unsigned long)(us / 1000),
+                     (unsigned)(us % 1000), way);
+    for (size_t i = 0; i < count && n < (int)sizeof(line) - 5; i++)
+        n += snprintf(line + n, sizeof(line) - n, " %02X", bytes[i]);
+    snprintf(line + n, sizeof(line) - n, "\n");
+    fputs(line, log);
     fflush(log);
+}
+
+void HostUartMidi::output(uint64_t us, const uint8_t* bytes, size_t count)
+{
+    if (log != 0)
+        logLine(us, "out", bytes, count);
+    if (backend != 0)
+    {
+        backend->send(bytes, count);
+        if (timer->isVirtual())
+            backend->sync();
+    }
+}
+
+// The scheduler's thread.
+void HostUartMidi::deliver(const uint8_t* bytes, size_t count)
+{
+    output(timer->nowUs(), bytes, count);
 }
 
 void HostUartMidi::send(const uint8_t* bytes, size_t count)
 {
-    if (log != 0)
-        logLine("out", bytes, count);
-    if (backend != 0)
-        backend->send(bytes, count);
+    uint64_t us = timer->nowUs();
+    if (inBlock)
+        us = (uint64_t)blockHeardUs + tickOffsetUs;
+    if (scheduler.running())
+        scheduler.schedule(timer->toHostClock(us), bytes, count);
+    else
+        output(us, bytes, count);
 }
 
 // As the Tracker's MIDI library: channels 1-16 (others are dropped), data

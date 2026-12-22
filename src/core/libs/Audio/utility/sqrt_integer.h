@@ -36,6 +36,8 @@ extern const uint16_t sqrt_integer_guess_table[];
 inline uint32_t sqrt_uint32(uint32_t in) YIPHOP_ALWAYS_INLINE;
 inline uint32_t sqrt_uint32(uint32_t in)
 {
+    if (in == 0)
+        return 0; // the guess is 0 too, and 0 / 0 may trap (MIPS); 0 on the Tracker
     uint32_t n = sqrt_integer_guess_table[yiphopClz32(in)];
     n = ((in / n) + n) / 2;
     n = ((in / n) + n) / 2;
@@ -46,6 +48,8 @@ inline uint32_t sqrt_uint32(uint32_t in)
 inline uint32_t sqrt_uint32_approx(uint32_t in) YIPHOP_ALWAYS_INLINE;
 inline uint32_t sqrt_uint32_approx(uint32_t in)
 {
+    if (in == 0)
+        return 0; // the guess is 0 too, and 0 / 0 may trap (MIPS); 0 on the Tracker
     uint32_t n = sqrt_integer_guess_table[yiphopClz32(in)];
     n = ((in / n) + n) / 2;
     n = ((in / n) + n) / 2;

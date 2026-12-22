@@ -43,17 +43,6 @@ bool ready(int fd, bool forWrite)
     return select(fd + 1, forWrite ? 0 : &set, forWrite ? &set : 0, 0, &tv) > 0;
 }
 
-bool nameMatches(const char* name, const char* want)
-{
-    size_t n = strlen(want);
-    for (const char* p = name; *p != 0; p++)
-    {
-        if (strncasecmp(p, want, n) == 0)
-            return true;
-    }
-    return false;
-}
-
 class LibmdBackend : public HostMidiThreadedBackend
 {
   public:
@@ -62,6 +51,11 @@ class LibmdBackend : public HostMidiThreadedBackend
     {
     }
     virtual ~LibmdBackend() { close(); }
+    // As they were when it was opened: libmd belongs to the MIDI thread.
+    virtual void ports(std::vector<std::string>& names)
+    {
+        names.insert(names.end(), found.begin(), found.end());
+    }
 
   protected:
     virtual bool threadOpen();
@@ -75,6 +69,7 @@ class LibmdBackend : public HostMidiThreadedBackend
     void flush();
 
     std::string want;
+    std::vector<std::string> found; // set before start() returns
     MDport in;
     MDport out;
     int inFd;
@@ -91,6 +86,7 @@ bool LibmdBackend::threadOpen()
         return false;
     }
     const char* name = 0; // libmd's default interface
+    bool exact = false;   // the whole name beats a part of one
     std::string names;
     for (int i = 0; i < count; i++)
     {
@@ -99,7 +95,13 @@ bool LibmdBackend::threadOpen()
             continue;
         names += names.empty() ? "" : ", ";
         names += n;
-        if (name == 0 && !want.empty() && nameMatches(n, want.c_str()))
+        found.push_back(n);
+        if (!want.empty() && !exact && want == n)
+        {
+            name = n;
+            exact = true;
+        }
+        else if (name == 0 && hostMidiNameContains(n, want.c_str()))
             name = n;
     }
     if (!want.empty() && name == 0)

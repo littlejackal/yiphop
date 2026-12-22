@@ -1,0 +1,22 @@
+# File: open, save as, export, new project, confirmations.
+7000 tap button 10          # File
++300 tap button 1          # f2
++300 tap button 31          # Down
++700 screenshot file-project-selected.png
++300 tap button 1          # f2
++700 screenshot file-delete.png
++3000 encoder 0
++300 tap button 3          # f4
++700 screenshot file-new-folder.png
++300 tap button 6          # f7
++300 tap button 5          # f6
++300 tap button 10          # File
++300 tap button 4          # f5
++300 tap button 7          # f8
++700 screenshot file-save-as.png
++300 tap button 6          # f7
++300 tap button 5          # f6
++300 tap button 10          # File
++300 tap button 5          # f6
++700 screenshot file-export.png
++300 quit

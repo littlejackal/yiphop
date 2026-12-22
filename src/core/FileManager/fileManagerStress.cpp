@@ -174,16 +174,19 @@ void makePattern(int p, Sequencer::strPattern& patt)
 }
 } // namespace
 
-bool cFileManager::writeStressProject(const char* name)
+// The next two are shared with the MIDI project (fileManagerMidiProject.cpp).
+bool cFileManager::makeProjectFolders(const char* name)
 {
     static char path[PATCH_SIZE];
     static const char* const dirs[3] = { "patterns", "instruments", "samples" };
     snprintf(path, sizeof(path), "/Projects/%s", name);
     if (fileSystem->exists(path))
     {
-        yiphopLog("stress project: %s exists; remove it first\n", path);
+        yiphopLog("generated project: %s exists; remove it first\n", path);
         return false;
     }
+    if (!fileSystem->exists("/Projects")) // a new data folder has none
+        fileSystem->mkdir(0, "/Projects");
     for (int i = -1; i < 3; i++)
     {
         if (i < 0)
@@ -192,10 +195,39 @@ bool cFileManager::writeStressProject(const char* name)
             snprintf(path, sizeof(path), "/Projects/%s/%s", name, dirs[i]);
         if (!fileSystem->mkdir(0, path))
         {
-            yiphopLog("stress project: cannot create %s\n", path);
+            yiphopLog("generated project: cannot create %s\n", path);
             return false;
         }
     }
+    return true;
+}
+
+bool cFileManager::writeProjectFile(const char* name, strMtProject& project)
+{
+    static char path[PATCH_SIZE];
+    static strProjectFile projectFile;
+    static char savedName[PROJECT_NAME_SIZE];
+    static char savedPath[PATCH_SIZE];
+    memcpy(savedName, currentProjectName, sizeof(savedName));
+    memcpy(savedPath, currentProjectPatch, sizeof(savedPath));
+    strncpy(currentProjectName, name, PROJECT_NAME_SIZE - 1);
+    currentProjectName[PROJECT_NAME_SIZE - 1] = 0;
+    strcpy(currentProjectPatch, "/Projects");
+    memset(&projectFile, 0, sizeof(projectFile));
+    writeProjectFileToFileStruct(&project, &projectFile);
+    memcpy(currentProjectName, savedName, sizeof(savedName));
+    memcpy(currentProjectPatch, savedPath, sizeof(savedPath));
+    snprintf(path, sizeof(path), cProjectFileInProjectsFormat, "/Projects", name);
+    if (!writeWholeFile(path, &projectFile, sizeof(projectFile)))
+        return false;
+    return true;
+}
+
+bool cFileManager::writeStressProject(const char* name)
+{
+    static char path[PATCH_SIZE];
+    if (!makeProjectFolders(name))
+        return false;
 
     static strInstrumentFile instrumentFile;
     static strInstrument instrument;
@@ -228,7 +260,6 @@ bool cFileManager::writeStressProject(const char* name)
     // The project file: a new project's song and values, changed (not the
     // open project's, so the files are the same wherever they are made).
     static strMtProject project;
-    static strProjectFile projectFile;
     getDefaultProject(&project);
     memset(project.song.playlist, 0, sizeof(project.song.playlist));
     for (int i = 0; i < 16; i++)
@@ -254,19 +285,7 @@ bool cFileManager::writeStressProject(const char* name)
     v.antialiasingEnable = 1;
     v.projectNotSavedFlag = 0;
 
-    static char savedName[PROJECT_NAME_SIZE];
-    static char savedPath[PATCH_SIZE];
-    memcpy(savedName, currentProjectName, sizeof(savedName));
-    memcpy(savedPath, currentProjectPatch, sizeof(savedPath));
-    strncpy(currentProjectName, name, PROJECT_NAME_SIZE - 1);
-    currentProjectName[PROJECT_NAME_SIZE - 1] = 0;
-    strcpy(currentProjectPatch, "/Projects");
-    memset(&projectFile, 0, sizeof(projectFile));
-    writeProjectFileToFileStruct(&project, &projectFile);
-    memcpy(currentProjectName, savedName, sizeof(savedName));
-    memcpy(currentProjectPatch, savedPath, sizeof(savedPath));
-    snprintf(path, sizeof(path), cProjectFileInProjectsFormat, "/Projects", name);
-    if (!writeWholeFile(path, &projectFile, sizeof(projectFile)))
+    if (!writeProjectFile(name, project))
         return false;
 
     yiphopLog("stress project: wrote /Projects/%s (%d instruments, %d patterns of %d steps, %.0f BPM)\n",
@@ -280,14 +299,14 @@ bool cFileManager::writeWholeFile(const char* path, const void* data, uint32_t s
     FileSystem::OpenResult opened = fileSystem->openFile(path, FileSystem::kWriteCreateNew);
     if (!opened.isOpen)
     {
-        yiphopLog("stress project: cannot write %s\n", path);
+        yiphopLog("generated project: cannot write %s\n", path);
         return false;
     }
     int32_t written = fileSystem->writeFile(data, size, opened.handle);
     fileSystem->closeFile(opened.handle);
     if (written != (int32_t)size)
     {
-        yiphopLog("stress project: short write to %s\n", path);
+        yiphopLog("generated project: short write to %s\n", path);
         return false;
     }
     return true;

@@ -32,7 +32,8 @@ keys for (Fn+Left, Fn+Right on a Mac laptop).
 | Ctrl+C | Copy |
 | F9, F10 | Fx1, Fx2 |
 
-Mode buttons, with Alt (Option on the Mac):
+Mode buttons, with Alt. **On the Mac, Alt is the Option (⌥) key**, and the
+key panel says Option:
 
 | Key | Button | Key | Button |
 |---|---|---|---|
@@ -55,7 +56,8 @@ printed on its control; controls light while held and can be clicked
 
 ## Encoder
 
-Mouse wheel, Page Up / Page Down, or Alt+Up / Alt+Down.
+Mouse wheel (or two-finger scrolling), Page Up / Page Down (Fn+Up /
+Fn+Down on a Mac laptop), or Alt+Up / Alt+Down (Option on the Mac).
 
 ## Changing the keys
 
@@ -80,8 +82,8 @@ control. Delete the file to get the defaults back.
 - Keys: a character as typed (`a`, `1`, `-`, `[`; `comma` for a comma),
   or `space`, `return`, `tab`, `backspace`, `delete`, `escape`, `left`,
   `right`, `up`, `down`, `shift`, `home`, `end`, `pageup`, `pagedown`, `f1`
-  to `f12`. Put `alt+` or `ctrl+` in front for Alt (Option) or Ctrl
-  (Command on the Mac works as Ctrl).
+  to `f12`. Put `alt+` or `ctrl+` in front for Alt (Option on the Mac;
+  `option+` means the same) or Ctrl (Command on the Mac works as Ctrl).
 - The key panel prints the first key of each control.
 - Problems in the file (unknown controls or keys, a key given twice) are
   logged on start and the line or key is skipped.

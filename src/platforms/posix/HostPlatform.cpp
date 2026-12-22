@@ -28,8 +28,45 @@ uint64_t nowUs()
 // ---------------------------------------------------------------- Timer
 
 HostTimer::HostTimer()
-    : startUs(nowUs()), virtualTime(false), virtualUs(0), holdDepth(0)
+    : startUs(::nowUs()), virtualTime(false), virtualUs(0), holdDepth(0), midi(0),
+      blockStartWanted(false), blockStartUs(0), lastMicros(0)
 {
+}
+
+uint64_t HostTimer::nowUs() const
+{
+    return virtualTime ? virtualUs : ::nowUs() - startUs;
+}
+
+uint64_t HostTimer::fromHostClock(uint64_t us) const
+{
+    if (virtualTime)
+        return virtualUs;
+    return us > startUs ? us - startUs : 0;
+}
+
+void HostTimer::setMidi(HostUartMidi* m)
+{
+    midi = m;
+}
+
+void HostTimer::beginBlock()
+{
+    blockStartWanted = true;
+}
+
+void HostTimer::scheduleMidiClockUs(uint32_t delayUs, void (*callback)())
+{
+    if (midi != 0)
+        midi->clockTick(delayUs + (lastMicros - blockStartUs), callback);
+    else if (callback != 0)
+        callback();
+}
+
+void HostTimer::cancelMidiClock()
+{
+    if (midi != 0)
+        midi->cancelClock();
 }
 
 void HostTimer::holdTime(bool hold)
@@ -52,14 +89,21 @@ uint32_t HostTimer::millis()
 {
     if (virtualTime)
         return (uint32_t)((holdDepth > 0 ? virtualUs : ++virtualUs) / 1000u);
-    return (uint32_t)((nowUs() - startUs) / 1000u);
+    return (uint32_t)(nowUs() / 1000u);
 }
 
 uint32_t HostTimer::micros()
 {
-    if (virtualTime)
-        return (uint32_t)(holdDepth > 0 ? virtualUs : ++virtualUs);
-    return (uint32_t)(nowUs() - startUs);
+    if (virtualTime && holdDepth == 0)
+        ++virtualUs;
+    uint32_t us = (uint32_t)nowUs();
+    lastMicros = us;
+    if (blockStartWanted)
+    {
+        blockStartWanted = false;
+        blockStartUs = us;
+    }
+    return us;
 }
 
 void HostTimer::delay(int ms)
@@ -263,8 +307,12 @@ const char kMidiBackendComment[] =
   "IRIX (yiphop --version lists this build's). --midi overrides it.";
 const char kMidiPortKey[] = "midiHost.port";
 const char kMidiPortComment[] =
-  "MIDI ports: coremidi and libmd, part of a port's name; net, the UDP port to listen on and "
-  "ADDRESS:PORT of hosts to invite, comma-separated (docs/MIDI.md). --midi-port overrides it.";
+  "MIDI port for coremidi and libmd: a port's name or part of it; empty for the default. "
+  "--midi-port overrides it.";
+const char kMidiNetKey[] = "midiHost.net";
+const char kMidiNetComment[] =
+  "Ports for the MIDI backend net: the UDP port to listen on and ADDRESS:PORT of hosts to "
+  "invite, comma-separated (docs/MIDI.md); empty for 5673. --midi-port overrides it.";
 } // namespace
 
 // The settings file is text. With none, the image stays
@@ -276,6 +324,7 @@ void HostConfigManager::init(const std::string& path, bool home)
     setDefaultFolders();
     midiBackendSetting = "none";
     midiPortSetting = "";
+    midiNetSetting = "";
     bool haveText;
     std::string text = readTextFile(textPath, haveText);
     if (!haveText)
@@ -286,6 +335,15 @@ void HostConfigManager::init(const std::string& path, bool home)
     if (midiBackendSetting.empty())
         midiBackendSetting = "none";
     midiPortSetting = configTextString(text.c_str(), kMidiPortKey, midiPortSetting);
+    // Before midiHost.net, midiHost.port was net's as well.
+    const std::string missing = "?";
+    midiNetSetting = configTextString(text.c_str(), kMidiNetKey, missing);
+    if (midiNetSetting == missing)
+    {
+        midiNetSetting = "";
+        if (midiBackendSetting == "net")
+            midiNetSetting.swap(midiPortSetting);
+    }
     configDefaultImage(memory, sizeof(memory));
     int bad = 0;
     configTextApply(text.c_str(), memory, &bad);
@@ -317,6 +375,8 @@ void HostConfigManager::writeText()
             midiBackendSetting + "\n";
     text += std::string("\n# ") + kMidiPortComment + "\n" + kMidiPortKey + " = " +
             midiPortSetting + "\n";
+    text += std::string("\n# ") + kMidiNetComment + "\n" + kMidiNetKey + " = " +
+            midiNetSetting + "\n";
     bool ok = fwrite(text.data(), 1, text.size(), f) == text.size();
     ok = fclose(f) == 0 && ok;
     if (!ok || rename(tmp.c_str(), textPath.c_str()) != 0)
@@ -324,6 +384,20 @@ void HostConfigManager::writeText()
         yiphopLog("yiphop: cannot write %s\n", textPath.c_str());
         remove(tmp.c_str());
     }
+}
+
+void HostConfigManager::setMidiBackend(const std::string& backend)
+{
+    midiBackendSetting = backend;
+    if (!textPath.empty())
+        writeText();
+}
+
+void HostConfigManager::setMidiPort(const std::string& backend, const std::string& port)
+{
+    (backend == "net" ? midiNetSetting : midiPortSetting) = port;
+    if (!textPath.empty())
+        writeText();
 }
 
 void HostConfigManager::setDefaultFolders()
@@ -568,6 +642,7 @@ bool HostPlatform::init(const char* dataDir, const char* configPath, bool homeFo
     shownSettingsFile = settingsFileText.c_str();
     applyFolders();
     uartMidi.setTimer(&timer);
+    timer.setMidi(&uartMidi);
     return true;
 }
 

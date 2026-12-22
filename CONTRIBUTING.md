@@ -46,17 +46,15 @@ make -j8 macos-arm64
 Before sending a change, run:
 
 ```bash
-make check          # audio and screenshot references (needs the test projects)
-tests/config.sh     # settings changed through the UI
-tests/keys.sh       # keyboard map
-tests/midi.sh       # MIDI in and out
+make test           # every suite: about a minute on an M1 Mac
 ```
 
-`make check` uses Polyend's free Tracker AE projects in `tests/projects/`;
-[docs/TESTING.md](docs/TESTING.md) says where to get them. Without them
-it skips the audio and screenshot checks; with them it must report that
-all files and screenshots match. Please get them before changing the
-engine, file loading or drawing.
+It must end with "all test suites pass". `make test SUITES="keys midi"` runs
+only some (`tests/NAME.sh`). The sound and screenshot suites use
+projects yiphop generates and, when they are in `tests/projects/`, some of
+Polyend's free Tracker AE projects; [docs/TESTING.md](docs/TESTING.md) says
+where to get those. Please get them before changing the engine, file loading
+or drawing.
 
 ## Rules for the code
 
@@ -130,6 +128,26 @@ addresses, logins, remote shells) or how to share it with other agents,
 put them in `LOCAL-AGENTS.md` in the repository root. That file is listed
 in `.gitignore`: never commit it, and keep such details out of every
 tracked file.
+
+## Versions
+
+yiphop's version is `MAJOR.MINOR.PATCH` (`YIPHOP_VER_*` in
+`src/core/source/mtStructs.h`) and says what users get:
+
+| Part | Goes up for |
+|---|---|
+| PATCH | an ordinary publish: fixes and smaller features |
+| MINOR | a milestone users notice, such as the first ready-made downloads or a newly supported machine |
+| MAJOR | 1.0.0 is the first version to recommend to any Tracker user, not only to testers |
+
+- Every publish that changes the program gets a new version; one that
+  changes only documentation keeps the old one.
+- The version goes up just before publishing, not in a pull request. In
+  between, `yiphop --version` shows the commit.
+- A published version is tagged `vMAJOR.MINOR.PATCH` in the public
+  repository.
+- The version in project files (`CORE_VER`) is the Tracker's and stays
+  1.0.0.
 
 ## Commits and pull requests
 

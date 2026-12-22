@@ -11,7 +11,8 @@ any, go into `main`.
   yiphop is not expected to add much to the concerns you should already
   have about an IRIX machine on a network.
 - **Network MIDI is the only network code, and it is off unless you turn
-  it on** (`--midi net`, or `midiHost.backend = net` in the settings file;
+  it on** (`--midi net`, Config › MIDI › MIDI device › Network, or
+  `midiHost.backend = net` in the settings file;
   [docs/MIDI.md](docs/MIDI.md)). Then yiphop listens on a UDP port (5673
   unless you choose another) on every network interface and accepts a
   session from anyone who asks: Network MIDI 2.0 has optional

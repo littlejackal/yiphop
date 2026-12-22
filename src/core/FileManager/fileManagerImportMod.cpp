@@ -8,6 +8,7 @@
 
 #include "fileManager.h"
 #include "fileTransfer.h"
+#include "ByteSwap.h"
 #include "log.h"
 #include <cctype>
 #include <cstring>
@@ -407,7 +408,7 @@ void cFileManager::importModFile_SongInit()
     if (loadStatus == fileTransferEnd)
     {
 
-        memcpy(&modSong, &byteBuffer, modFileData.songInfoSize);
+        memcpy(&modSong, byteBuffer, modFileData.songInfoSize);
 
         for (uint8_t a = 0; a < 128; a++)
         {
@@ -462,14 +463,11 @@ void cFileManager::importModFile_Patterns()
     for (uint16_t cell = 0, step = 0; cell < 256; cell++)
     {
 
-        // todo: kiedyś odwrócić te bajty
-        uint32_t chData;
+        // yiphop: with shifts, for either byte order.
+        const uint8_t* cellBytes = (const uint8_t*)&byteBuffer[cell * 4];
+        uint32_t chData = ((uint32_t)cellBytes[0] << 24) | ((uint32_t)cellBytes[1] << 16) |
+                          ((uint32_t)cellBytes[2] << 8) | cellBytes[3];
         uint8_t chan = cell % 4;
-
-        *((uint8_t*)&chData + 3) = byteBuffer[cell * 4];
-        *((uint8_t*)&chData + 2) = byteBuffer[cell * 4 + 1];
-        *((uint8_t*)&chData + 1) = byteBuffer[cell * 4 + 2];
-        *((uint8_t*)&chData + 0) = byteBuffer[cell * 4 + 3];
 
         uint8_t modInstr = ((chData >> 12) & 0x0000000f) | ((chData >> 24) & 0xf0);
         modInstr = clamp<int>(modInstr, 0, kSampleInstrumentsCount - 1);
@@ -661,6 +659,8 @@ void cFileManager::importModFile_ImportWave()
 
     if (loadStatus == fileTransferEnd)
     {
+        // Pairs of 8-bit samples, played as 16-bit ones (the second is the high byte).
+        swapSamples16(modFile_sample_ptr, instr->sample.length * 2);
         mtProject.used_memory += instr->sample.length * 2;
         if (modFileData.sampleActualIndex >= modFileData.instrumentsCount)
         {
@@ -717,7 +717,7 @@ void cFileManager::importModFile_WriteWave()
     {
         if (modFileData.modImport_saveLength > 2048)
         {
-            fileSystem->writeFile(modFileData.waveSrcPtr, 2048, waveFile);
+            writeSamples16(fileSystem, modFileData.waveSrcPtr, 2048, waveFile);
 
             modFileData.waveSrcPtr += 1024;
             modFileData.modImport_saveLength -= 2048;
@@ -726,8 +726,8 @@ void cFileManager::importModFile_WriteWave()
         {
             modFileData.waveWriteFlag = 0;
 
-            fileSystem->writeFile(
-              modFileData.waveSrcPtr, modFileData.modImport_saveLength, waveFile);
+            writeSamples16(
+              fileSystem, modFileData.waveSrcPtr, modFileData.modImport_saveLength, waveFile);
             fileSystem->closeFile(waveFile, false);
 
             modFileData.modImport_saveLength = 0;

@@ -796,7 +796,8 @@ bool cFileManager::loadInstrumentFormFileStruct(strInstrument* instrument,
 void cFileManager::writeInstrumentToFileStruct(strInstrument* instrument,
                                                strInstrumentFile* instrumentFile)
 {
-
+    // yiphop: or the header's padding has stray memory.
+    memset(instrumentFile, 0, sizeof(strInstrumentFile));
     memcpy(&instrumentFile->instrumentDataAndHeader.instrument, instrument, sizeof(strInstrument));
 
     instrumentFile->instrumentDataAndHeader.instrHeader.id_file[0] = 'T';

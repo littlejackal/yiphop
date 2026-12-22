@@ -1,0 +1,90 @@
+# Every pattern of the test project: how each effect and value is written.
+7000 tap button 22          # Pattern
++300 tap button 28          # Rec
++300 press button 0        # hold f1
++150 encoder 1
++150 encoder 1
++300 release button 0
++300 tap button 21          # FX1
++700 screenshot patterns-3.png
++300 tap button 32          # Right
++300 tap button 32          # Right
++300 tap button 32          # Right
++300 tap button 32          # Right
++300 tap button 32          # Right
++300 tap button 32          # Right
++300 tap button 32          # Right
++700 screenshot patterns-3-tracks-5-8.png
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++700 screenshot patterns-3-second-half.png
++300 press button 0        # hold f1
++150 encoder 1
++300 release button 0
++700 screenshot patterns-4-tracks-5-8.png
++300 press button 0        # hold f1
++150 encoder 1
++300 release button 0
++700 screenshot patterns-5-tracks-5-8.png
++300 tap button 30          # Left
++300 tap button 30          # Left
++300 tap button 30          # Left
++300 tap button 30          # Left
++300 tap button 30          # Left
++300 tap button 30          # Left
++300 tap button 30          # Left
++700 screenshot patterns-5.png
++300 press button 0        # hold f1
++150 encoder 1
++300 release button 0
++700 screenshot patterns-6.png
++300 press button 0        # hold f1
++150 encoder 1
++300 release button 0
++700 screenshot patterns-7.png
++300 press button 0        # hold f1
++150 encoder 1
++300 release button 0
++300 tap button 26          # Up
++300 tap button 26          # Up
++300 tap button 26          # Up
++300 tap button 26          # Up
++300 tap button 26          # Up
++300 tap button 26          # Up
++300 tap button 26          # Up
++300 tap button 26          # Up
++300 tap button 26          # Up
++300 tap button 26          # Up
++300 tap button 26          # Up
++300 tap button 26          # Up
++700 screenshot patterns-8.png
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++300 tap button 31          # Down
++700 screenshot patterns-8-end.png
++300 quit

@@ -21,6 +21,9 @@ void setMaxTracks();
 
 void setMetronomValues();
 void setSlaveClockCompValue();
+// yiphop: Config > MIDI > MIDI device and Port (yiphopMidi.h).
+void setMidiDevice();
+void setMidiPort();
 
 
 void setFunctionKey1();

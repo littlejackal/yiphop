@@ -1,0 +1,7 @@
+# File > Save As, named "6".
+7000 tap button 10          # File
++300 tap button 4           # f5: Save As
++300 tap button 7           # f8: Save Here
++500 tap pad 5              # types 6 over the suggested name
++300 tap button 7           # f8: Save
++15000 quit

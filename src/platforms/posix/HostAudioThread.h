@@ -40,6 +40,13 @@ class HostAudioThread
     // The longest the main thread held the lock in one stretch since the
     // last call, in microseconds: how long the audio could not run.
     static uint32_t takeLongestHoldUs();
+    // Raises the calling thread above the main one, if the system lets an
+    // ordinary user ask for it.
+    static bool raisePriority();
+    // For a thread that does little but must wake on time (MIDI): on macOS
+    // its real-time class, without which timers run up to 15 ms late;
+    // elsewhere raisePriority().
+    static bool wakeOnTime();
 };
 
 #endif

@@ -119,6 +119,9 @@ void cConfigEditor::start(uint32_t options)
 
     ThemeManager::scanThemesAndFonts();
     refreshThemeAndFontMenuOptions();
+#ifdef YIPHOP_POSIX
+    refreshMidiMenuOptions();
+#endif
 
     showDefaultConfigScreen();
     setConfigScreenFunct();

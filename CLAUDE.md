@@ -32,9 +32,12 @@ make generate              # after changing oem-data/ or a file struct (OemData.
 ./build/macos-arm64/yiphop --data-dir DIR --render song|stems --project NAME
 ./build/macos-arm64/yiphop --headless --input-script FILE          # scripted input
 ./build/macos-arm64/yiphop --video x11 --audio none                # pick backends
+make test                  # every suite below and make check (docs/TESTING.md); SUITES="midi keys" for some
 make check                 # reference renders and screenshots (docs/TESTING.md)
 tests/config.sh            # settings changed through the UI reach the settings file
 tests/keys.sh              # keyboard map: default and changed keys reach the right controls
+tests/files.sh             # save and reopen, .it export, MOD/IT import, older project versions
+tests/recorder.sh          # Sample Recorder: records a WAV played in with --audio-in
 tests/midi.sh              # MIDI: scripted MIDI in, the MIDI log out (--midi-log),
                            # the MIDI thread (--midi loopback), CoreMIDI on macOS,
                            # UMP conversion, a network MIDI session (UDP 15673-4)
@@ -82,9 +85,19 @@ Put all working files (data folders, renders, logs, scripts, probes) in
 
 ## Other rules
 
-- Everything goes through GitHub (`littlejackal/yiphop`): code reaches
-  other machines by pushing a branch and pulling it there, and bugs and
-  wishes are issues.
+- Everything goes through GitHub, in two repositories:
+  - `littlejackal/yiphop-dev` (private; the remote `origin`) has the full
+    history and is where all work happens: code reaches other machines by
+    pushing a branch there and pulling it.
+  - `littlejackal/yiphop` (public; the remote `public`) has the issues
+    (bugs and wishes; pass `-R littlejackal/yiphop` to `gh issue`) and a
+    flat `main`: one commit per published version, with no development
+    history. Never push a development branch, `main` included, there.
+    Publish only when the maintainer asks, as one new commit whose
+    parent is `public/main` and whose tree is that of `main`. Set the
+    version first (CONTRIBUTING.md, "Versions"), and tag that commit
+    `vMAJOR.MINOR.PATCH`: the only tags that go there, never one on a
+    development commit.
 
 - Do not write custom network clients or similar tools without asking
   first.
@@ -97,7 +110,12 @@ Put all working files (data folders, renders, logs, scripts, probes) in
   go under that milestone in `docs/MILESTONES.md` straight away. Bugs and
   wishes are GitHub issues (labels `bug` and `enhancement`; `gh issue
   create`), and the milestone that is to fix one lists it as "Fix
-  [#n](https://github.com/littlejackal/yiphop/issues/n)". When an issue
-  is fixed, close it with a comment saying how. When deleting or renaming a CE file
-  on purpose, or changing something across the board, update
-  `docs/UPSTREAM.md`.
+  [#n](https://github.com/littlejackal/yiphop/issues/n)". An issue
+  stays open until its fix is in the public repository's `main`. In the
+  development repository, say "Closes issue n" in the commit or merge
+  message, in words: GitHub acts on "Closes littlejackal/yiphop#n" from
+  there too, which would close it early. When publishing, find them with
+  `git log --grep='Closes issue'`, put "Closes #n" in the public commit,
+  and comment on each issue saying how it was fixed.
+- When deleting or renaming a CE file on purpose, or changing something
+  across the board, update `docs/UPSTREAM.md`.

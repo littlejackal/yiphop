@@ -12,14 +12,26 @@ more on the goal and the current state.
 
 What you need
 -------------
-- IRIX 6.5 on an Octane or Tezro (an O2 may work; tell us how it goes).
+- IRIX 6.5 with a MIPS IV processor (R5000, R8000, R10000 or later).
+  Built and tested on a Tezro with 6.5.30; the Octane, the O2 and older
+  6.5 releases are untested, so tell us how it goes.
 - A 24-bit X display (the console, or a remote X server).
 - Nothing else: no SGUG or freeware packages are needed.
 
 
 Installing
 ----------
-1. Unpack the package (you have done this if you are reading it):
+There are two packages with the same program. Use one of them.
+
+The .tardist, for Software Manager or inst, as root:
+       inst -f yiphop-*.tardist
+   puts the program in /usr/bin/yiphop, this file in /usr/share/yiphop/ and
+   an icon on the MediaTools page of the Icon Catalog (log out and in again
+   to see it). Start it from there, or type yiphop. "versions remove yiphop" (as root) removes it;
+   your projects and settings stay.
+
+The .tar.gz, to run from any folder without root:
+1. Unpack the package:
        gzip -dc yiphop-*.tar.gz | tar xf -
 2. Allow core files, so a crash leaves something we can debug (csh/tcsh):
        limit coredumpsize unlimited
@@ -101,7 +113,8 @@ core, and send it with a few lines on what you were doing:
 If there is a core file, add it (it can be large; compress it):
     gzip -c core > core.gz
 
-Please include the output of "./yiphop --version" and the machine you
+Please include the output of "yiphop --version" ("./yiphop --version" from
+the .tar.gz) and the machine you
 used (for example "hinv | head -20").
 
 

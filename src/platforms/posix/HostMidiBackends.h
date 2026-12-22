@@ -14,7 +14,8 @@ class HostMidiThreadedBackend : public HostMidiBackend, protected HostMidiThread
     // Starts the thread (and the client's threadOpen() on it).
     bool start() { return thread.start(this); }
     virtual void send(const uint8_t* bytes, size_t count) { thread.send(bytes, count); }
-    virtual void receive(std::vector<uint8_t>& out) { thread.receive(out); }
+    virtual void receive(std::vector<HostMidiByte>& out) { thread.receive(out); }
+    virtual void sync() { thread.sync(); }
     virtual void close() { thread.stop(); }
 
   protected:

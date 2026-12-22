@@ -110,3 +110,15 @@ What the master volume
 changes: the system's
 output level, or only
 yiphop's own sound.
+
+[midiDevice]
+How MIDI reaches the
+computer. Changing it
+stops playback. Network
+lets others on your
+network connect.
+
+[midiPort]
+The MIDI port to use.
+Choose the device again
+to look for new ports.

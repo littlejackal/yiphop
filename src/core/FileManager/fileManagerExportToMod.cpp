@@ -2,6 +2,7 @@
 #include <string.h>
 #include <inttypes.h>
 #include "cpp98.h"
+#include "ByteSwap.h"
 #include "fileManagerDefs.h"
 #include "mtStructs.h"
 
@@ -119,17 +120,6 @@ void cFileManager::exportItFile_Init()
         exportItFile_Error();
     }
 }
-
-#if !YIPHOP_LITTLE_ENDIAN
-static void swapSamples16(int16_t* data, uint32_t count)
-{
-    for (uint32_t i = 0; i < count; i++)
-    {
-        uint16_t v = (uint16_t)data[i];
-        data[i] = (int16_t)(uint16_t)((v << 8) | (v >> 8));
-    }
-}
-#endif
 
 // wpisz little endian
 uint8_t* writeLE(uint8_t* dest, uint32_t val, uint8_t size)
@@ -341,6 +331,7 @@ void cFileManager::exportItFile_storeWaveOffset()
     //	czytamy offset pliku sampla
     uint32_t sampleFileOffset;
     fileSystem->readFile((uint8_t*)&sampleFileOffset, 4, exportedFile);
+    sampleFileOffset = littleEndian32(sampleFileOffset);
 
     // wpisujemy offset wave do pliku sampla, zmienna SamplePointer z docsa
     fileSystem->seekFile(sampleFileOffset + 0x48, exportedFile);
@@ -1395,22 +1386,12 @@ void cFileManager::exportItFile_ProcessWaves()
             uint32_t frameCount = bytesToWrite / 2;
             voiceStreamManager.readInstrumentFramesBlocking(
               expWave, 0, frameOffset, frameCount, tempWaveBuf);
-#if !YIPHOP_LITTLE_ENDIAN
-            swapSamples16(tempWaveBuf, frameCount);
-#endif
-            fileSystem->writeFile(tempWaveBuf, bytesToWrite, exportedFile);
+            writeSamples16(fileSystem, tempWaveBuf, bytesToWrite, exportedFile);
         }
         else
         {
-#if YIPHOP_LITTLE_ENDIAN
-            fileSystem->writeFile(waveSourceDataPtr, bytesToWrite, exportedFile);
-#else
             // yiphop: the samples are in host order; .it wants little-endian (B14).
-            int16_t tempWaveBuf[256];
-            memcpy(tempWaveBuf, waveSourceDataPtr, bytesToWrite);
-            swapSamples16(tempWaveBuf, bytesToWrite / 2);
-            fileSystem->writeFile(tempWaveBuf, bytesToWrite, exportedFile);
-#endif
+            writeSamples16(fileSystem, waveSourceDataPtr, bytesToWrite, exportedFile);
         }
 
         waveSourceDataPtr += bytesToWrite; // przesuwam wskaznik

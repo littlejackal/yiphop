@@ -1,5 +1,6 @@
 #ifdef YIPHOP_POSIX
 #include "yiphopFolders.h"
+#include "yiphopMidi.h"
 #endif
 #include <stddef.h>
 #include <inttypes.h>
@@ -206,6 +207,20 @@ const strItemTypeListText programChangeInChannelSetup = { &mtConfig.midi.program
 const strItemTypeListText middleCSetup = { &mtConfig.midi.middleC, 4, middleC };
 const strItemTypeListTextWithAction slaveClockCompSetup = { &mtConfig.midi.slaveClockComp, (sizeof(slaveClockComp) / sizeof(slaveClockComp[0])),  slaveClockComp, setSlaveClockCompValue };
 
+#ifdef YIPHOP_POSIX
+// yiphop: how MIDI reaches the computer; the rows come from the host.
+strItemTypeListTextWithAction setupMidiDevice = { &yiphopMidiMenu()->device, 1, yiphopMidiMenu()->deviceTexts, setMidiDevice };
+strItemTypeListTextWithAction setupMidiPort = { &yiphopMidiMenu()->port, 1, yiphopMidiMenu()->portTexts, setMidiPort };
+
+void refreshMidiMenuOptions()
+{
+    setupMidiDevice.count = yiphopMidiMenu()->deviceCount;
+    setupMidiPort.count = yiphopMidiMenu()->portCount;
+}
+
+cMenuItem melMidiDevice(menuMidi, "MIDI device", midiDeviceDesc, menuTypeItemListTextWithAction, &setupMidiDevice);
+cMenuItem melMidiPort(menuMidi, "Port", midiPortDesc, menuTypeItemListTextWithAction, &setupMidiPort);
+#endif
 cMenuItem melClockIn(menuMidi, "Clock in", NULL, menuTypeItemListText, &clockInSetup);
 cMenuItem melClockOut(menuMidi, "Clock out", NULL, menuTypeItemListText, &clockOutSetup);
 cMenuItem melTransportIn(menuMidi,
@@ -648,6 +663,13 @@ void cConfigEditor::itemEditorOpen(menu_item_t type,
                 ThemeManager::scanThemesAndFonts();
                 refreshThemeAndFontMenuOptions();
             }
+#ifdef YIPHOP_POSIX
+            if (setup == &setupMidiDevice || setup == &setupMidiPort)
+            {
+                yiphopMidiRefreshPorts();
+                refreshMidiMenuOptions();
+            }
+#endif
             configEditor.loadConfigTextList((strItemTypeListText*)setup);
             break;
         }

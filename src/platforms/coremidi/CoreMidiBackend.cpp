@@ -7,22 +7,25 @@
 // sends back in through the MIDI server (for tests).
 //
 // CoreMIDI calls the input back on a thread of its own: the bytes go into a
-// queue under a mutex, for receive() on the main loop. Sending is safe from
-// any thread (yiphop sends from the audio thread and the main loop) and
-// does not block, so no MIDI thread of yiphop's own is needed.
+// queue under a mutex, with CoreMIDI's own times, for receive(). Sending is
+// safe from any thread and does not block, so no MIDI thread of yiphop's own
+// is needed.
 //
 // This uses the MIDIPacketList calls, deprecated since macOS 11 in favour of
 // the UMP ones (MIDIEventList) but still working; they carry MIDI 1.0 bytes
 // as they are. The UMP calls can follow once yiphop has UMP code for the
 // network backend.
+#include "HostClock.h"
 #include "HostMidi.h"
 #include "yiphopLog.h"
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreMIDI/CoreMIDI.h>
+#include <mach/mach_time.h>
 #include <pthread.h>
 #include <string.h>
 #include <strings.h>
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -43,18 +46,18 @@ std::string endpointName(MIDIEndpointRef endpoint)
     return buf;
 }
 
-// name contains port, case ignored.
-bool nameMatches(const std::string& name, const char* port)
+// How long before now (mach_absolute_time()) a packet was stamped, in
+// microseconds; 0 for no stamp (0) or one in the future. At most 100 ms: an
+// older stamp says nothing useful about when it arrived.
+uint64_t agoUs(MIDITimeStamp stamp, uint64_t now)
 {
-    size_t n = strlen(port);
-    if (n == 0)
-        return false;
-    for (size_t i = 0; i + n <= name.size(); i++)
-    {
-        if (strncasecmp(name.c_str() + i, port, n) == 0)
-            return true;
-    }
-    return false;
+    if (stamp == 0 || stamp >= now)
+        return 0;
+    static mach_timebase_info_data_t base = { 0, 0 };
+    if (base.denom == 0)
+        mach_timebase_info(&base);
+    uint64_t us = (now - stamp) * base.numer / base.denom / 1000;
+    return us > 100000 ? 100000 : us;
 }
 
 class CoreMidiBackend : public HostMidiBackend
@@ -64,8 +67,9 @@ class CoreMidiBackend : public HostMidiBackend
     virtual ~CoreMidiBackend() { close(); }
     bool open(const char* port);
     virtual void send(const uint8_t* bytes, size_t count);
-    virtual void receive(std::vector<uint8_t>& out);
+    virtual void receive(std::vector<HostMidiByte>& out);
     virtual void close();
+    virtual void ports(std::vector<std::string>& names);
 
   private:
     static void readProc(const MIDIPacketList* list, void* self, void* source);
@@ -78,7 +82,7 @@ class CoreMidiBackend : public HostMidiBackend
     MIDIPortRef outPort;
     std::vector<MIDIEndpointRef> destinations; // matched, sent to with outPort
     pthread_mutex_t lock;
-    std::vector<uint8_t> inQueue; // lock
+    std::vector<HostMidiByte> inQueue; // lock
 };
 
 CoreMidiBackend::CoreMidiBackend()
@@ -109,13 +113,19 @@ bool CoreMidiBackend::open(const char* port)
     if (port == 0)
         return true;
 
+    // The whole name of a port beats a part of one.
+    std::vector<std::string> names;
+    ports(names);
+    bool exact = std::find(names.begin(), names.end(), port) != names.end();
+
     int connected = 0;
     ItemCount sources = MIDIGetNumberOfSources();
     for (ItemCount i = 0; i < sources; i++)
     {
         MIDIEndpointRef source = MIDIGetSource(i);
         std::string name = endpointName(source);
-        if (nameMatches(name, port) && MIDIPortConnectSource(inPort, source, 0) == noErr)
+        if ((exact ? name == port : hostMidiNameContains(name.c_str(), port)) &&
+            MIDIPortConnectSource(inPort, source, 0) == noErr)
         {
             yiphopLog("yiphop: CoreMIDI: MIDI in from \"%s\"\n", name.c_str());
             connected++;
@@ -128,7 +138,7 @@ bool CoreMidiBackend::open(const char* port)
         if (destination == virtualDestination)
             continue; // sending to ourselves would come back in twice
         std::string name = endpointName(destination);
-        if (nameMatches(name, port))
+        if (exact ? name == port : hostMidiNameContains(name.c_str(), port))
         {
             destinations.push_back(destination);
             yiphopLog("yiphop: CoreMIDI: MIDI out to \"%s\"\n", name.c_str());
@@ -138,6 +148,22 @@ bool CoreMidiBackend::open(const char* port)
     if (connected == 0)
         yiphopLog("yiphop: CoreMIDI: no source or destination called \"%s\"\n", port);
     return true;
+}
+
+// The names of all sources and destinations but yiphop's own, each once.
+void CoreMidiBackend::ports(std::vector<std::string>& names)
+{
+    ItemCount sources = MIDIGetNumberOfSources();
+    ItemCount count = sources + MIDIGetNumberOfDestinations();
+    for (ItemCount i = 0; i < count; i++)
+    {
+        MIDIEndpointRef e = i < sources ? MIDIGetSource(i) : MIDIGetDestination(i - sources);
+        if (e == virtualSource || e == virtualDestination)
+            continue;
+        std::string name = endpointName(e);
+        if (!name.empty() && std::find(names.begin(), names.end(), name) == names.end())
+            names.push_back(name);
+    }
 }
 
 void CoreMidiBackend::close()
@@ -169,7 +195,7 @@ void CoreMidiBackend::send(const uint8_t* bytes, size_t count)
         MIDISend(outPort, destinations[i], list);
 }
 
-void CoreMidiBackend::receive(std::vector<uint8_t>& out)
+void CoreMidiBackend::receive(std::vector<HostMidiByte>& out)
 {
     pthread_mutex_lock(&lock);
     if (!inQueue.empty())
@@ -189,11 +215,19 @@ void CoreMidiBackend::readProc(const MIDIPacketList* list, void* self, void* sou
 
 void CoreMidiBackend::received(const MIDIPacketList* list)
 {
+    uint64_t now = hostClockUs();
+    uint64_t machNow = mach_absolute_time();
     pthread_mutex_lock(&lock);
     const MIDIPacket* packet = &list->packet[0];
     for (UInt32 i = 0; i < list->numPackets; i++)
     {
-        inQueue.insert(inQueue.end(), packet->data, packet->data + packet->length);
+        HostMidiByte b;
+        b.us = now - agoUs(packet->timeStamp, machNow);
+        for (UInt16 k = 0; k < packet->length; k++)
+        {
+            b.byte = packet->data[k];
+            inQueue.push_back(b);
+        }
         packet = MIDIPacketNext(packet);
     }
     pthread_mutex_unlock(&lock);

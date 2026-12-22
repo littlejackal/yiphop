@@ -233,6 +233,11 @@ bool HostKeyMap::parseKey(const std::string& text, int& key, int& modifiers)
             modifiers |= kAlt;
             s = s.substr(4);
         }
+        else if (l.compare(0, 7, "option+") == 0 && s.size() > 7) // the Mac's name
+        {
+            modifiers |= kAlt;
+            s = s.substr(7);
+        }
         else if (l.compare(0, 5, "ctrl+") == 0 && s.size() > 5)
         {
             modifiers |= kCtrl;
@@ -265,6 +270,13 @@ int HostKeyMap::lookup(int key, int modifiers) const
     return kNone;
 }
 
+// What the key is called on this machine's keyboard.
+#ifdef __APPLE__
+static const char kAltLabel[] = "Option ";
+#else
+static const char kAltLabel[] = "Alt ";
+#endif
+
 std::string HostKeyMap::label(int target) const
 {
     for (size_t i = 0; i < bindings.size(); i++)
@@ -291,7 +303,7 @@ std::string HostKeyMap::label(int target) const
         }
         std::string mods = (b.modifiers & kCtrl) ? "Ctrl " : "";
         if (b.modifiers & kAlt)
-            mods += "Alt ";
+            mods += kAltLabel;
         return mods + name;
     }
     return "";
@@ -306,8 +318,9 @@ std::string HostKeyMap::text() const
         "# Keys: a character as typed (a, 1, -, [, ;, ...; \"comma\" for ,),\n"
         "# space, return, tab, backspace, delete, escape, left, right, up, down,\n"
         "# shift, home, end, pageup, pagedown, f1 ... f12; with alt+ or ctrl+ in\n"
-        "# front for Alt (Option) or Ctrl (also Command on the Mac). The first\n"
-        "# key of a control is the one the key panel prints.\n"
+        "# front for Alt (Option on the Mac; option+ is the same) or Ctrl (also\n"
+        "# Command on the Mac). The first key of a control is the one the key\n"
+        "# panel prints.\n"
         "#\n"
         "# A control left out keeps its default keys, unless another line takes\n"
         "# them. Delete this file to get the defaults back.\n"

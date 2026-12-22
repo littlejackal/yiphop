@@ -17,15 +17,32 @@ carries them on the computer is a **MIDI backend**:
 
 ## Choosing the backend
 
-Either in the settings file (`.config.set` in the data folder), which
-yiphop writes with a comment above each line:
+In **Config › MIDI**, while yiphop runs:
+
+- **MIDI device**: Off, CoreMIDI (on the Mac) or IRIX MIDI (`libmd`), or
+  Network (`net`).
+- **Port**: the ports found, by name. The first row is no port in
+  particular: "Other apps" for CoreMIDI, the default interface for
+  `libmd`. Choose the device again to look for new ports. Network has
+  no list: its ports and addresses are in the settings file.
+
+Changing either stops playback, takes effect at once and is saved. One
+backend is open at a time. "Not available" as the port means the device
+could not be opened (yiphop's log says why) and yiphop is running without
+MIDI; choose it again to try again.
+
+The settings file (`.config.set` in the data folder) has the same choice,
+read when yiphop starts:
 
 ```
 midiHost.backend = net
-midiHost.port = 5673,192.168.1.6:5673
+midiHost.port = UM-ONE
+midiHost.net = 5673,192.168.1.6:5673
 ```
 
-or on the command line, which wins over the settings file for that run:
+`midiHost.port` is the port for `coremidi` and `libmd`, `midiHost.net` the
+port setting of `net`. The command line wins over both for that run, and
+there a backend that cannot be opened is an error:
 
 ```bash
 yiphop --midi net --midi-port 5673,192.168.1.6:5673
@@ -116,14 +133,47 @@ devices need its address and port; and it does not do the protocol's
 optional authentication. **Read [SECURITY.md](../SECURITY.md) before
 listening on a network you do not trust.**
 
+## Timing
+
+yiphop renders sound a little ahead of when you hear it (Config › System ›
+Audio latency). MIDI out waits the same time, so notes and clock go out
+together with yiphop's own sound; MIDI in takes effect after the same
+time. A lower audio latency makes both quicker.
+
 ## Testing and troubleshooting
 
 - `--midi-log FILE` (or `-` for the terminal) writes every message in
-  and out with the time in milliseconds: `3002 out FA` is a start sent 3
-  seconds in.
+  and out with the time in milliseconds, when it arrived or was
+  sent: `3002.417 out FA` is a start sent 3 seconds in.
 - Input scripts can send MIDI in: `5000 midi 90 3c 64`
   ([INPUT-SCRIPTS.md](INPUT-SCRIPTS.md)).
 - yiphop's log (`Logs/yiphop.log` in the data folder) says which ports a
   backend opened and when network sessions start and end.
 - `tests/midi.sh` checks MIDI on this machine without any hardware
   ([TESTING.md](TESTING.md)).
+
+### The MIDI test project
+
+The Tracker's MIDI instruments (49-64, one per channel) send notes and
+controllers. yiphop can write a project that plays only those:
+
+```bash
+yiphop --data-dir DIR --make-midi-project "yiphop MIDI"
+yiphop --data-dir DIR --project "yiphop MIDI" --midi coremidi --midi-port "UM-ONE"
+```
+
+It has no samples, so yiphop itself stays silent. Turn on MIDI out in
+Config › MIDI (`midi.notesOutMode = 1`), or nothing is sent. Four patterns
+of 4 s at 120 BPM; the Song screen plays them in turn, the Pattern screen
+loops one:
+
+| Pattern | Sends |
+|---|---|
+| 1 | a C major scale upwards, three notes on each of channels 1 to 8 in turn: a wrong or missing note is easy to hear |
+| 2 | velocities (channel 1), chords (2), controllers 1, 5, 7, 11, 64 and program change (3), channel and poly aftertouch (4), cut and fade note offs (5), gate length and a late step (6), roll (7), arpeggio (8) |
+| 3 | load: chords and controllers on every step, all 16 channels, about 430 messages a second; still within what a MIDI cable carries |
+| 4 | slow single notes on channel 1, C2 to C5, for trying a synth or sampler |
+
+Pattern 2 changes the program and volume of whatever listens on channel 3.
+`tests/midi.sh` plays the song and compares what goes out with
+`tests/midi/project.*.expected`.

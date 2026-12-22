@@ -2,6 +2,7 @@
 #define HOST_SCRIPT_H_
 
 #include <inttypes.h>
+#include <string>
 #include <vector>
 
 class HostPlatform;
@@ -20,6 +21,8 @@ class HostInput;
 //                           f1, ctrl+c, ...), as if typed
 //   5000 midi 90 3c 64      MIDI in (hex bytes, any number), as if it came
 //                           from the MIDI backend (HostMidi.h)
+//   8000 screenshot a.png   save the screen as it is then
+//   +500 tap button 22      500 ms after the line above
 //   9000 quit
 //
 // Button and pad numbers are the firmware's (interfaceDefs.h);
@@ -31,6 +34,8 @@ class HostScript
     bool load(const char* path);
     // Runs what is due; returns false once a quit action has run.
     bool update(uint32_t elapsedMs);
+    // The files the screen is to be saved to now, if any; clears the list.
+    void takeScreenshots(std::vector<std::string>& files);
 
   private:
     enum Kind
@@ -41,6 +46,7 @@ class HostScript
         kKeyDown,
         kKeyUp,
         kMidi,
+        kScreenshot,
         kQuit
     };
     struct Action
@@ -51,7 +57,10 @@ class HostScript
         int value;
         int modifiers; // kKeyDown, kKeyUp: HostKeyMap modifiers
         size_t midiFirst; // kMidi: value bytes from midiBytes[midiFirst]
+        size_t file; // kScreenshot: index in files
     };
+    std::vector<std::string> files;
+    std::vector<std::string> screenshotsDue;
     std::vector<uint8_t> midiBytes;
     HostPlatform& platform;
     HostInput& input;

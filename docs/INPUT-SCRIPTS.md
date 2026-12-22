@@ -17,7 +17,8 @@ start; `tests/screenshots.sh` uses both.
 ## Format
 
 One action per line. A line starts with a time in milliseconds after
-start-up; lines run in time order. `#` starts a comment.
+start-up, or with `+` and the milliseconds after the line above (`+300 tap
+button 22`); lines run in time order. `#` starts a comment.
 
 | Line | Does |
 |---|---|
@@ -28,6 +29,7 @@ start-up; lines run in time order. `#` starts a comment.
 | `3500 encoder 1` | turn the encoder one notch; negative turns the other way |
 | `4000 key alt+m` | type a key (held 100 ms), through the keyboard map; key names as in [DESKTOP-KEYS.md](DESKTOP-KEYS.md#changing-the-keys) |
 | `5000 midi 90 3c 64` | MIDI in: hex bytes, any number, as if they came from the MIDI port (works with any MIDI backend; `--midi-log FILE` writes what goes in and out) |
+| `8500 screenshot a.png` | save the screen as it is at that moment (a path without spaces, from the current folder); any number in one run |
 | `9000 quit` | quit (saves the workspace first, like closing the window) |
 
 Leave about 200 ms between actions: the firmware reads input once per

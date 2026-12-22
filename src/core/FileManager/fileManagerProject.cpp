@@ -108,15 +108,27 @@ bool cFileManager::loadProjectFileFormFileStruct(strMtProject* project, strProje
     // To host order. Every project version after the first appended its new
     // fields to the end of strMtValues (versionRecovery only fills them in),
     // so an older, shorter file has the current layout up to its size: swap
-    // the fields that lie wholly within it. (Version 1 files, shifted by
-    // recoveryProjectVersion1, are not handled.)
+    // the fields that lie wholly within it. A version 1 file lacks the 4 bytes
+    // that recoveryProjectVersion1 makes room for: swap it with the room made.
     swapFileHeader(pFile);
     {
         uint16_t fileSize = pFile->projectDataAndHeader.projectHeader.size;
         if (fileSize > sizeof(strProjectFile))
             fileSize = sizeof(strProjectFile);
+        uint8_t* bytes = (uint8_t*)pFile;
+        const size_t room = 4;
+        const size_t at = (size_t)((uint8_t*)&pFile->projectDataAndHeader.project.values.limiterAttack - bytes) - room;
+        const bool shifted = pFile->projectDataAndHeader.projectHeader.fileStructureVersion[0] == 1 &&
+                             fileSize > at && fileSize + room <= sizeof(strProjectFile);
+        if (shifted)
+        {
+            memmove(bytes + at + room, bytes + at, fileSize - at);
+            fileSize += room;
+        }
         if (fileSize > sizeof(strProjectFileHeader))
             swapFileStructRange(kSwapProjectFile, pFile, sizeof(strProjectFileHeader), fileSize);
+        if (shifted)
+            memmove(bytes + at, bytes + at + room, fileSize - room - at);
     }
 
     if (pFile->projectDataAndHeader.projectHeader.type != fileTypeProject)
@@ -238,6 +250,8 @@ bool cFileManager::loadProjectFileFormFileStruct(strMtProject* project, strProje
 
 bool cFileManager::writeProjectFileToFileStruct(strMtProject* project, strProjectFile* pFile)
 {
+    // yiphop: or the file has stray memory behind the name and between the fields.
+    memset(pFile, 0, sizeof(strProjectFile));
     memcpy(&pFile->projectDataAndHeader.project.song, &project->song, sizeof(strSong));
     memcpy(&pFile->projectDataAndHeader.project.values, &project->values, sizeof(strMtValues));
     strcpy(pFile->projectDataAndHeader.project.projectName, currentProjectName);

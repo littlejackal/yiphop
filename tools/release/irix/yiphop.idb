@@ -1,0 +1,7 @@
+f 0755 root sys usr/bin/yiphop usr/bin/yiphop yiphop.sw.base exitop("iconbookedit -add \"Category:File Name:/usr/bin/yiphop\" -syspage MediaTools") removeop("iconbookedit -remove \"Category:File Name:/usr/bin/yiphop\" -syspage MediaTools")
+f 0644 root sys usr/lib/filetype/local/iconlib/yiphop.fti usr/lib/filetype/local/iconlib/yiphop.fti yiphop.sw.base
+f 0644 root sys usr/lib/filetype/local/yiphop.ftr usr/lib/filetype/local/yiphop.ftr yiphop.sw.base exitop("cd $rbase/usr/lib/filetype && make") removeop("cd $rbase/usr/lib/filetype && make")
+d 0755 root sys usr/share/yiphop usr/share/yiphop yiphop.sw.base
+f 0644 root sys usr/share/yiphop/LICENSE usr/share/yiphop/LICENSE yiphop.sw.base
+f 0644 root sys usr/share/yiphop/NOTICE.md usr/share/yiphop/NOTICE.md yiphop.sw.base
+f 0644 root sys usr/share/yiphop/README.txt usr/share/yiphop/README.txt yiphop.sw.base

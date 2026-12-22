@@ -243,4 +243,7 @@ class cMenuItem : public cMenuBase
 // has no system output level (the volume then always scales yiphop's own).
 void configMenuHideVolumeTarget();
 
+// yiphop: the MIDI devices and ports there are now (yiphopMidi.h).
+void refreshMidiMenuOptions();
+
 #endif /* INTERFACE_CONFIGEDITOR_CONFIGMENU_H_ */
